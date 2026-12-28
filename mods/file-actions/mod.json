@@ -1,0 +1,14 @@
+{
+  "title": "File Actions",
+  "place": "none",
+  "link_handlers": [{ "kind": "file", "pattern": "^" }],
+  "overlay": { "kind": "popup", "width": 370, "height": 346 },
+  "palette": [
+    {
+      "title": "File Actions for Selection",
+      "command": "mod.open",
+      "args": { "name": "file-actions" },
+      "words": "open reveal finder split preview path"
+    }
+  ]
+}
