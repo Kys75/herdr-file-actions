@@ -1,2 +1,3 @@
 # Keep the original unified diff, including blank context lines.
 docs/reference/tui-v0.3.7/patches/**/*.patch -whitespace
+prototypes/file-actions/*.patch -whitespace

@@ -1,6 +1,6 @@
 # Exact terminal targeting
 
-**Proposed desktop extension for FA-003–006, FA-017, FA-020 and FA-021.** This is a design for a prototype against Herdr App 0.1.21. No host patch ships in this repository today.
+**Proposed desktop extension for FA-003–006, FA-017, FA-020 and FA-021.** The [offline GPUI probe](../prototypes/file-actions/README.md) exercises part of this design against Herdr App 0.1.21. The public preview does not include a modified desktop client.
 
 [Architecture](architecture.md) · [Feature contracts](technical-design.md) · [Automated and live checks](verification.md)
 

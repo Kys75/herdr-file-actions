@@ -1,0 +1,300 @@
+diff --git a/src/fa-probe.js b/src/fa-probe.js
+new file mode 100644
+index 0000000..f36262e
+--- /dev/null
++++ b/src/fa-probe.js
+@@ -0,0 +1,40 @@
++// Test-only recognition. No filesystem, Core, URL opener or agent calls.
++import { setShared, shared } from "herdr";
++
++function candidate(hit) {
++  if (!hit) return null;
++  if (hit.uri) return hit.uri.startsWith("file://") ? hit.uri : null;
++  let line="", at=-1, first=hit.row;
++  while (first>0 && hit.rows[first-1].wrapped) first--;
++  for (let i=first; i<hit.rows.length; i++) {
++    let col=0;
++    for (const [text,width] of hit.rows[i].cells) {
++      if (i===hit.row && col<=hit.col && hit.col<col+width) at=line.length;
++      col+=width;
++      line+=text || " ";
++    }
++    if (!hit.rows[i].wrapped) break;
++  }
++  // Deliberately narrow grammar for the synthetic routing fixtures.
++  const pattern = /(?:\.\/)?[\p{L}\d_/-]+(?: \(\d+\))?\.[a-zA-Z0-9]{1,8}/gu;
++  for (const match of line.matchAll(pattern)) {
++    if (match.index<=at && at<match.index+match[0].length) return match[0];
++  }
++  return null;
++}
++
++// Preserve only the clicked OSC 8 label and URI, not neighboring progress text.
++function proof(hit) {
++  if (!hit.uri || !hit.spans) return null;
++  const labels = hit.spans.map(([y,start,end]) => {
++    const line = hit.rows[y-hit.first];
++    if (!line) throw new Error("Cannot recheck a clipped label");
++    let col = 0, label = "";
++    for (const [text,width] of line.cells) {
++      if (start<=col && col<=end) label+=text;
++      col+=width;
++    }
++    return label;
++  });
++  return JSON.stringify([hit.uri, hit.spans, labels]);
++}
+diff --git a/src/terminal.rs b/src/terminal.rs
+index 68ff93d..aa2bbe5 100644
+--- a/src/terminal.rs
++++ b/src/terminal.rs
+@@ -6672,3 +6672,37 @@ mod tests {
+         assert!(vt.viewport_row(2).is_none());
+     }
+ }
++
++// Offline experiment: only the GPUI test build can request these cells.
++#[cfg(test)]
++impl TerminalView {
++    pub(crate) fn probe_point(&self, column: f32, row: f32) -> Point<Pixels> {
++        let g = self.grid.borrow();
++        point(g.origin.x + g.cell.width * column, g.origin.y + g.cell.height * row)
++    }
++
++    pub(crate) fn probe_hover_sample(&self) -> Option<Value> {
++        let hover = self.grid.borrow().hover?;
++        self.probe_sample(hover)
++    }
++
++    pub(crate) fn probe_sample(&self, pos: Point<Pixels>) -> Option<Value> {
++        let g = self.grid.borrow();
++        if pos.x < g.origin.x || pos.y < g.origin.y { return None; }
++        let (x,y) = local(&g, pos);
++        let col = (x / f32::from(g.cell.width)) as u16;
++        let row = (y / f32::from(g.cell.height)) as u16;
++        if col >= g.vt.cols || row >= g.vt.rows { return None; }
++        let top = if g.vt.alt_screen() { 0 } else { g.vt.scrollbar().offset };
++        // The callback declines text detection. An explicit OSC 8 URI still wins.
++        let link = g.vt.link_at(col, row, |_,_,_| None);
++        let uri = link.as_ref().map(|h| &h.target);
++        let spans = link.as_ref().map(|h| &h.spans);
++        let first = row.saturating_sub(1);
++        let rows: Vec<_> = g.vt.text_rows(top + u64::from(first), 3).rows.into_iter().map(|line| {
++            let cells: Vec<_> = line.cells.into_iter().map(|c| json!([c.text, if c.wide { 2 } else { 1 }])).collect();
++            json!({"cells": cells, "wrapped": line.wrapped})
++        }).collect();
++        Some(json!({"spans": spans, "first": first, "row": row - first, "col": col, "uri": uri, "rows": rows}))
++    }
++}
+diff --git a/src/window.rs b/src/window.rs
+index 6a83add..c642131 100644
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -1801,7 +1801,16 @@ impl AppWindow {
+                 TerminalEvent::SelectionChanged => this.publish_selection(&addr, window, cx),
+                 TerminalEvent::Ended => this.terminal_ended(&block, window, cx),
+                 TerminalEvent::ContextMenu(at) => {
+-                    this.open_menu("pane", json!({ "pane": block.trim_end_matches(SWAP), "terminal": addr }), Some(*at), window, cx)
++                    let target = json!({ "pane": block.trim_end_matches(SWAP), "terminal": addr });
++                    #[cfg(test)]
++                    let target = if this.chrome.terminal_menu.as_deref() == Some("fa-probe")
++                        && std::env::var_os("FA_PROBE_STOCK_PAYLOAD").is_none()
++                    {
++                        let mut data = target;
++                        data["sample"] = json!(this.terms[&block].view.read(cx).probe_sample(*at));
++                        data
++                    } else { target };
++                    this.open_menu("pane", target, Some(*at), window, cx)
+                 }
+                 TerminalEvent::Notice { title, body } => this.error_notice(title, body, window, cx),
+             });
+@@ -9808,6 +9817,189 @@ export default class Probe extends View { render() { return div().child("probe")
+         assert_eq!(restored.toast.as_deref(), Some("system-toast"));
+     }
+ 
++    #[test]
++    fn file_actions_isolated_clicks() {
++        in_own_process("file_actions_pointer");
++    }
++
++    #[gpui::test]
++    fn file_actions_pointer(cx: &mut gpui::TestAppContext) {
++        use serde_json::json;
++        if !running_alone("file_actions_pointer") { return; }
++        // Render the real shipped menu for whitespace. File rows are inert test labels.
++        let base = include_str!("../defaults/mods/menu/main.js");
++        let js = format!("{}\n{}", include_str!("fa-probe.js"), base.replace(
++            "const list = items(props(), this.git);",
++            r#"const target = props().target;
++    const file = candidate(target.sample);
++    const movement = shared("fa.motion");
++    if (movement) setShared("fa.motion-result",movement.map(candidate));
++    const list = file ? [["Open","probe"], ["Reveal in Finder","probe"]] : items(props(), this.git);
++    setShared("fa.result", {file, pane:target.pane, terminal:target.terminal, labels:list.map(i=>i[0])});"#));
++        let js = js.replace("const it = items(props(), this.git)[i];", r#"
++    const initial = props().target.sample;
++    if (candidate(initial)) {
++      const latest = shared("fa.recheck");
++      const same = latest && candidate(initial) === candidate(latest)
++        && proof(initial) === proof(latest);
++      setShared("fa.decision",same ? "allow" : "reject");
++      closeOverlay(props().overlay);
++      return;
++    }
++    const it = items(props(), this.git)[i];"#);
++        let (view, cx) = open_window(cx, "fa-probe", &js, json!({
++            "id":"main", "type":"block", "content":{"tab":"active"}, "terminal_menu":"fa-probe"
++        }));
++        cx.update(|window, cx| view.update(cx, |this, cx| {
++            this.model.add_space("s1", "test", "", crate::model::Tab::new("a", "a", "pa", "t1"));
++            this.model.select_tab("a");
++            this.live.insert("t1".into(), json!({"address":"t1"}));
++            this.sync(window,cx);
++        }));
++        cx.run_until_parked();
++        let pane = view.update(cx, |this,_| this.terms["pa"].view.clone());
++        let draw = |cx: &mut gpui::VisualTestContext| {
++            cx.run_until_parked();
++            cx.update(|w,c| w.draw(c).clear(c));
++            cx.run_until_parked();
++        };
++        draw(cx);
++        pane.update(cx, |term,cx| {
++            term.ingest_test_output("one.md    two.txt\r\n现有资料.rar，\r\n\x1b]8;;file:///tmp/a.md\x1b\\Report\x1b]8;;\x1b\\\r\n./报告/实验数据 (1).pdf".as_bytes(),cx);
++            term.selection_command("terminal.select", &json!({"at":{"row":0,"col":0},"to":{"row":0,"col":5}}), cx).unwrap();
++        });
++        draw(cx);
++        let click = |cx: &mut gpui::VisualTestContext,col:u16,row:u16,expect:Option<&str>| {
++            crate::mods::set_shared("fa.result".into(),json!(null));
++            let pos = pane.update(cx,|t,_| t.probe_point(col as f32+0.5,row as f32+0.5));
++            cx.simulate_mouse_down(pos,gpui::MouseButton::Right,Default::default());
++            cx.simulate_mouse_up(pos,gpui::MouseButton::Right,Default::default());
++            draw(cx);
++            let r=crate::mods::shared("fa.result").expect("JS menu did not report");
++            eprintln!("Hit {col},{row}: {r}");
++            assert_eq!(r["terminal"], "t1", "{col},{row} {r}");
++            assert_eq!(r["pane"], "pa");
++            assert_eq!(r["file"],json!(expect),"at {col},{row}: {r}");
++            if expect.is_none() {
++                assert!(r["labels"].as_array().unwrap().contains(&json!("Split right")), "{r}");
++            } else {
++                assert_eq!(r["labels"],json!(["Open","Reveal in Finder"]));
++            }
++            cx.update(|w,c| view.update(c, |this,c| {
++                assert_eq!(this.overlays.len(),1);
++                let id=this.overlays[0].id.clone();
++                this.close_overlay(&id,w,c);
++            }));
++            draw(cx);
++        };
++        assert!(pane.update(cx,|t,_| t.selection().is_some()));
++        // Drive unmodified moves in an offline window and run the same pure JS matcher.
++        let mut samples=Vec::new();
++        for col in [2, 8, 14, 9, 0, 22] {
++            let pos=pane.update(cx,|t,_| t.probe_point(col as f32 + 0.5,0.5));
++            cx.simulate_mouse_move(pos,None,Default::default());
++            samples.push(pane.update(cx,|t,_|t.probe_hover_sample().unwrap()));
++        }
++        crate::mods::set_shared("fa.motion".into(),json!(samples));
++        click(cx,2,0,Some("one.md"));
++        assert_eq!(crate::mods::shared("fa.motion-result").unwrap(),json!(["one.md",null,"two.txt",null,"one.md",null]));
++        crate::mods::set_shared("fa.motion".into(),json!(null));
++        click(cx,8,0,None);
++        click(cx,11,0,Some("two.txt"));
++        click(cx,1,1,Some("现有资料.rar"));
++        click(cx,12,1,None);
++        click(cx,2,2,Some("file:///tmp/a.md"));
++        click(cx,15,3,Some("./报告/实验数据 (1).pdf"));
++        // Cell edges, CJK width, punctuation and spaces inside a filename.
++        for col in [0,1,7,8,11] { click(cx,col,1,Some("现有资料.rar")); }
++        click(cx,13,1,None);
++        click(cx,14,3,Some("./报告/实验数据 (1).pdf"));
++        let write=|cx: &mut gpui::VisualTestContext, text:&str| {
++            pane.update(cx,|t,c| t.ingest_test_output(text.as_bytes(),c));
++            draw(cx);
++        };
++        write(cx,"\x1b[6;1H| alpha.md | beta.txt |\r\n😀  result.pdf");
++        click(cx,3,5,Some("alpha.md"));
++        click(cx,11,5,None);
++        click(cx,16,5,Some("beta.txt"));
++        click(cx,0,6,None);
++        click(cx,4,6,Some("result.pdf"));
++        // Repeated clicks without refreshing focus must keep the target pane.
++        click(cx,2,5,Some("alpha.md"));
++        click(cx,13,6,Some("result.pdf"));
++        click(cx,14,6,None);
++        // Another row may change. A different OSC 8 URI with the same label must be detectable.
++        let at = pane.update(cx,|t,_| t.probe_point(2.5,2.5));
++        let sample = |cx:&mut gpui::VisualTestContext| pane.update(cx,|t,_| t.probe_sample(at).unwrap());
++        let old = sample(cx);
++        write(cx,"\x1b[2;1H\x1b[2Kmore output");
++        let same = sample(cx);
++        assert_ne!(old["rows"], same["rows"]);
++        assert_eq!(old["uri"], same["uri"]);
++        assert_eq!(old["rows"][1], same["rows"][1]);
++        click(cx,2,2,Some("file:///tmp/a.md"));
++        write(cx,"\x1b[3;1H\x1b]8;;file:///tmp/b.md\x1b\\Report\x1b]8;;\x1b\\");
++        let changed = sample(cx);
++        assert_eq!(old["rows"][1],changed["rows"][1]);
++        assert_ne!(old["uri"],changed["uri"]);
++        click(cx,2,2,Some("file:///tmp/b.md"));
++        // Keep the menu open while the underlying grid changes. A test-only
++        // channel supplies the new sample to the inert JS action on Enter.
++        let activate_after = |cx:&mut gpui::VisualTestContext, edit:&str, expected:&str| {
++            crate::mods::set_shared("fa.decision".into(),json!(null));
++            cx.simulate_mouse_down(at,gpui::MouseButton::Right,Default::default());
++            cx.simulate_mouse_up(at,gpui::MouseButton::Right,Default::default());
++            draw(cx);
++            write(cx,edit);
++            view.update(cx,|v,_|assert_eq!(v.overlays.len(),1));
++            crate::mods::set_shared("fa.recheck".into(),sample(cx));
++            cx.simulate_keystrokes("enter");
++            draw(cx);
++            assert_eq!(crate::mods::shared("fa.decision").unwrap(),expected);
++            view.update(cx,|v,_|assert!(v.overlays.is_empty()));
++        };
++        activate_after(cx,"\x1b[3;24Hprogress","allow");
++        activate_after(cx,"\x1b[2;1H\x1b[2Krefresh another line","allow");
++        activate_after(cx,"\x1b[3;1H\x1b]8;;file:///tmp/c.md\x1b\\Report\x1b]8;;\x1b\\","reject");
++        activate_after(cx,"\x1b[3;1H\x1b]8;;file:///tmp/c.md\x1b\\Change\x1b]8;;\x1b\\","reject");
++        // A soft wrap goes through a real printed space, just before the second line.
++        let cols=pane.update(cx,|t,_|t.dimensions().0);
++        let line=format!("\x1b[8;1H{}实验数据 (1).pdf"," ".repeat(usize::from(cols)-9));
++        write(cx,&line);
++        click(cx,cols-8,7,Some("实验数据 (1).pdf"));
++        click(cx,2,8,Some("实验数据 (1).pdf"));
++        // Geometry changes must use the current cell dimensions.
++        cx.simulate_scale_factor_change(2.0);
++        cx.simulate_resize(gpui::size(gpui::px(910.0),gpui::px(540.0)));
++        draw(cx);
++        write(cx,"\x1b[2J\x1b[Hone.md    two.txt");
++        click(cx,0,0,Some("one.md"));
++        click(cx,7,0,None);
++        click(cx,11,0,Some("two.txt"));
++        // VT scrollback offset and alternate screen.
++        write(cx,"\x1b[3J\x1b[2J\x1b[Htop.md");
++        write(cx,&"\r\nbody".repeat(70));
++        pane.update(cx,|t,c| t.scroll_history(crate::terminal::ScrollTarget::Top,c));
++        draw(cx);
++        click(cx,1,0,Some("top.md"));
++        pane.update(cx,|t,c| t.scroll_history(crate::terminal::ScrollTarget::Bottom,c));
++        write(cx,"\x1b[?1049h\x1b[2J\x1b[Halt.txt");
++        click(cx,2,0,Some("alt.txt"));
++        write(cx,"\x1b[?1000h");
++        pane.update(cx,|t,_| t.right_click_to_program=true);
++        let pos=pane.update(cx,|t,_| t.probe_point(2.5,0.5));
++        cx.simulate_mouse_down(pos,gpui::MouseButton::Right,Default::default());
++        cx.simulate_mouse_up(pos,gpui::MouseButton::Right,Default::default());
++        draw(cx);
++        view.update(cx,|v,_|assert!(v.overlays.is_empty(),"program takes the mouse"));
++        let mods=gpui::Modifiers {shift:true,..Default::default()};
++        cx.simulate_mouse_down(pos,gpui::MouseButton::Right,mods);
++        cx.simulate_mouse_up(pos,gpui::MouseButton::Right,mods);
++        draw(cx);
++        view.update(cx,|v,_|assert_eq!(v.overlays.len(),1,"Shift routes back to the host"));
++        assert_eq!(crate::mods::shared("fa.result").unwrap()["file"],"alt.txt");
++    }
++
+     #[test]
+     fn terminal_menu_preserves_clicked_target_and_uses_mod_dimensions() {
+         use serde_json::json;

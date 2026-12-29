@@ -13,6 +13,7 @@ In **v0.1.0**, Command-click a recognized path to open the menu. For a bare file
 | Where should I implement a change? | [Architecture, data contracts and request lifetime](architecture.md) |
 | How do I implement a particular requirement? | [FA-001 through FA-030](technical-design.md) or [look up an ID and its checks](verification.md#traceability-matrix) |
 | How can an enhanced client distinguish a right-click on a file from whitespace? | [Host extension proposal and prototype checks](host-integration.md) |
+| What did the first two prototypes establish? | [Offline GPUI and parser experiments, including controls and rerun instructions](../prototypes/file-actions/README.md) |
 | What still needs to be measured on real machines? | [Baseline probes](verification.md#baseline-probes), [live runs](verification.md#live-runs) and [prototype decisions](verification.md#prototype-decisions) |
 | What does the released code actually do? | [Implementation and host constraints](development.md) |
 | What was tested on macOS and over SSH? | [v0.1.0 acceptance record and gaps](acceptance-v0.1.0.md) |

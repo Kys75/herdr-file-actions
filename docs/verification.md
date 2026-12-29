@@ -4,6 +4,10 @@
 
 The matrix describes the tests needed for revision 2. For results that already exist, see the probes below and the historical record. Record stock and patched builds separately.
 
+## Isolated pointer and path experiments
+
+The [2026-12-29 comparison](../prototypes/file-actions/README.md) covers the stock menu payload, a test-only GPUI extension and a candidate parser. The same injected click on `one.md` reached the ordinary pane menu with the original payload and the file fixture with the extended payload. With seven extra regression cases, the preview parser passed 7 of 13 tests and the candidate passed 13 of 13. Live end-to-end acceptance remains open.
+
 ## Baseline probes
 
 On 2026-12-29 the reviewed revision was [9f35645](https://github.com/Kys75/herdr-file-actions/tree/9f356458f65f7f5b508ef8298455711e4121a9e7). Its mod sources match v0.1.0. The observations below came from local probes using synthetic data, with Herdr App 0.1.21 and Core 0.1.23. No remote transfer or live gesture is claimed by these probes.
