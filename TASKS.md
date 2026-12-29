@@ -4,13 +4,9 @@
 
 ## Current checkpoint
 
-- **Last reviewed** 2026-12-29. Handoff starts from [the isolated experiments](https://github.com/Kys75/herdr-file-actions/commit/2ebc3f93844f3d728b471d6dce717d23a14a56e1). Keep later progress when resuming.
-- **Production baseline** v0.1.0 developer preview. [Partial live coverage](docs/acceptance-v0.1.0.md) and [prototype evidence](prototypes/file-actions/README.md) are historical. The active mod still has the known parser failures and the old Command-click menu.
-- **First open work** W1, FA-021. Add the [new cases](prototypes/file-actions/path-regressions.js.in) to the real suite. Run them on the working tree. Fix the failures before extending search and duplicate selection. W2 can advance independently.
-- **Open constraints** Full host and device verification remains outstanding. Reconfirm access and toolchain facts on the current machine. There is no known blocker to the first parser fix.
-- **Delivery** No revision 2 release yet. Complete [W8](GOAL.md#release-checks) after the evidence audit. Record the final tested source, commit, tag, asset digest, installed target and rollback result here.
-
-At each handoff replace the checkpoint with the actual revision, changes, evidence, remaining work, blockers and next command. Update affected rows below. If a later change invalidates an earlier pass, reopen that row and rerun the test.
+- **2026-12-29 · W1 in progress.** Began on b965adb. Six of 13 production tests failed after adding the seven formal FA-021 regressions. The first fix passes all 13 plus four stock Herdr 0.1.21 view checks. See [parser results](docs/evidence/parser-regressions.md).
+- **Next** Extend the production A–L display-cell corpus and bounded, source-local project resolution. Reproduce H1–H5 against the pinned host in isolation. Keep the daily client untouched during development.
+- **Delivery** No revision 2 release yet. Desktop gestures, real producers, remote verification and rollback are outstanding.
 
 ## Requirements
 
@@ -40,7 +36,7 @@ Use a relative Markdown link in **Evidence** to a checked-in, sanitized result u
 | [FA-018 Search in the correct project](docs/technical-design.md#fa-018-search-in-the-correct-project) | W1 | Partial | Partial | Open | — | Replace one-level lookup with bounded project search and incomplete-result handling. |
 | [FA-019 Disambiguation](docs/technical-design.md#fa-019-disambiguation) | W1 | Partial | Partial | Open | — | Add source and modification time. Verify ordering, full paths and cancellation. |
 | [FA-020 Changes during output](docs/technical-design.md#fa-020-changes-during-output) | W2 | Partial | Open | Open | — | Combine host anchors and file identity before actions. Recheck replaced files. |
-| [FA-021 Parsing and display cells](docs/technical-design.md#fa-021-parsing-and-display-cells) | W1 | Partial | Fail | Open | — | First fix the wrong sibling, encoded destinations and trailing punctuation. Cover all A–L. |
+| [FA-021 Parsing and display cells](docs/technical-design.md#fa-021-parsing-and-display-cells) | W1 | Partial | Partial | Open | [results](docs/evidence/parser-regressions.md) | Cover hard breaks, tables, nested links, pointer spans and real sources. |
 | [FA-022 Read-only renderers](docs/technical-design.md#fa-022-read-only-renderers) | W5 | Partial | Partial | Partial | — | Exercise text, Markdown, external fallback and preferred native images. |
 | [FA-023 Registry and nested tabs](docs/technical-design.md#fa-023-registry-and-nested-tabs) | W5 | Open | Open | Open | — | Implement viewer ownership, nested tabs, reuse and explicit split semantics. |
 | [FA-024 Refresh lifecycle](docs/technical-design.md#fa-024-refresh-lifecycle) | W5 | Open | Open | Open | — | Test rapid saves, atomic replacement, hidden viewers and reconnect. |
@@ -61,7 +57,7 @@ Use the same test states and evidence format. Mark a group Pass only when every 
 | AC-02 | Partial | — | Default opening, Finder and folder actions |
 | AC-03 | Partial | — | Rendering, splits, reuse, drafts and refresh |
 | AC-04 | Partial | — | Clipboard, caching, downloads, large transfers and failures |
-| AC-05 | Fail | — | A–L, ambiguity, stale targets and safe failure |
+| AC-05 | Partial | [results](docs/evidence/parser-regressions.md) | A–L, ambiguity, stale targets and safe failure |
 | AC-06 | Partial | — | Panels, transfers, conversation isolation and rollback |
 | AC-07 | Open | — | Device, host and real agent matrix |
 
