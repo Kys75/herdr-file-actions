@@ -1,18 +1,28 @@
-# File Actions
+# File Actions acceptance recipe
 
-A compact English action menu for paths in Herdr conversations. The source file and machine are shown together. The file stays on its original machine unless a user requests a local copy.
-
-## How it works
-
-Use the file link handler on a personal layout. For selected text, read only the highlighted cells and join soft-wrapped terminal rows. Preserve the literal path before trying a trimmed punctuation mark or diagnostic suffix. Never treat terminal text as shell code. Match files on the source machine, ask which path to use if several match, and recheck metadata before opening.
-
-Open through macOS Launch Services. Reveal uses Finder selection. The text viewer can be a tab or a split pane and must keep its source machine and absolute path as view properties. Preserve the original terminal menu, file browser, sessions and key bindings.
+Use a separate application home, a dedicated Core session and a synthetic project you control. Confirm the connected machine and terminal before using any command or mouse gesture. For real agent checks start an empty interactive session. Use its file selector and unsent draft. Never send an agent prompt or chat message for this test.
 
 ## Manual acceptance checks
 
-1. In a disposable local space, print an absolute path to a small Markdown file. Command-click it. Confirm the title and machine, then try Preview in Herdr, Split Right and Split Down separately. The original terminal must stay usable.
-2. Print a local document and an archive path. Check Open against the system default and Reveal in Finder against the exact selected item. Do not automatically extract archives.
-3. Select 现有资料.rar， with the sentence comma included. Invoke File Actions for Selection. Check a wrapped name with spaces and wide characters. Two matching files in sibling folders must produce a chooser.
-4. Replace a file after opening its menu. Confirm that Open refuses the stale target. Right-click blank space to verify the original terminal controls.
-5. In a configured remote space, select a small test file and use Download. Compare the downloaded bytes with the source. Verify that a second copy has a different destination. A remote folder must not transfer.
-6. Switch back to the original layout and verify that its file browser and terminals still work.
+1. Record the mod version, client build, base layout, handler order, Core version and terminal identities. Install the candidate into a copy of the layout. Compare the running stock and enhanced interfaces with the [gesture table](README.md#use).
+2. Create files called `one.md`, `two.txt`, `实验数据 (1).pdf`, `实验数据(1).pdf`, `设计 草稿.md` and `设计%20草稿.md`. Give every file distinct contents. Print both names and clickable links, including one whose title differs from its destination. Repeat on the remote sources with different markers.
+3. Drag a normal selection, right-click a file, then right-click the gap between two filenames. The gap must keep the original menu and icons. Check hover at both ends of a soft wrap and across the internal space. Command-click an unambiguous text file and verify the actual document in the expected application.
+4. Inside a nested Git worktree create two other files named `same.txt` in different folders with different timestamps. Put a third outside. Cancel once and then choose the older of the two offered inside the worktree. Repeat with unknown project metadata. A partial search cannot authorize an automatic open.
+5. Open the menu on an OSC 8 title while another line changes. The action must still work. Repeat while changing the destination behind the unchanged label, then atomically replace the file. Check that the old action cannot change the clipboard or launch an application.
+6. Open two previews. Switch and reopen them, split right and down with an unsent draft, then close only the lower file. Check the original pane, draft and running task. Scroll a long document, save changes rapidly, rename a replacement into place, hide the viewer, remove a file and reconnect a remote source. Observe the content, scroll position, stale label and Retry.
+7. Reveal an archive in Finder and verify the selected item without extracting it. Paste Copy Path into a text input. Use Copy File in a fresh Finder directory and an unsent draft. Compare bytes. Open the remote folder in Files and return with Terminal folder.
+8. Transfer files below, at and above the 8 MiB confirmation point. Decline once, cancel after a verified chunk and retry. Verify the final hash, an unchanged source and numbered downloads after collisions. Edit a local copy and request the original again.
+9. Right-click corresponding rows in Files and Conversation Files. Search, filter, switch terminals and verify separation. Test blank-area paste, explicit folder transfer, drag and drop, and the existing upload workflow.
+10. Switch to the original layout and rehearse rollback. Verify the terminal identities, keyboard bindings, original handler order and file transfer controls. Archive only sanitized evidence.
+
+## Development checks
+
+From a source checkout, run the production suite and the host checker on macOS.
+
+~~~sh
+node --test tests/*.test.js
+sh tests/check-views.sh
+node scripts/check-goal.mjs --strict
+~~~
+
+The [desktop integration](https://github.com/Kys75/herdr-file-actions/tree/main/host) has an additional GPUI test runner. The [verification matrix](https://github.com/Kys75/herdr-file-actions/blob/main/docs/verification.md) defines the live checks by requirement and source. A structural pass cannot certify the delivered build.

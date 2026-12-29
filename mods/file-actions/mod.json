@@ -1,5 +1,6 @@
 {
   "title": "File Actions",
+  "version": "0.2.0",
   "place": "none",
   "terminal_pointer": 1,
   "link_handlers": [{ "kind": "file", "pattern": "^" }],

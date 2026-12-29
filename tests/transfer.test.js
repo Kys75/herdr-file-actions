@@ -142,3 +142,23 @@ test("same-version consumers share one cached result, leases and edits are prote
   await sweep(ops,43);
   assert.equal(readFileSync(c,"utf8"),"edited");
 });
+
+test("the popup can independently cancel its private stage after the first chunk",async t=>{
+  const {get,ops}=setup(t,CHUNK+5);
+  let cancel,cleanup;
+  await assert.rejects(get(true,{
+    stage:handler=>{cancel=handler;},
+    progress:n=>{if(n===CHUNK) cleanup=cancel();},
+    verify:async()=>{if(cleanup) await cleanup;}
+  }),/incomplete|cancel|stage/i);
+  assert.ok(cleanup);
+  await cleanup;
+  assert.deepEqual(readdirSync(ops.downloads),[]);
+});
+
+test("a cancelled owner does not publish its late result",async t=>{
+  const {get,ops}=setup(t,1024);
+  let cancelled=false;
+  await assert.rejects(get(true,{active:()=>!cancelled,progress:n=>{if(n===1024) cancelled=true;}}),/cancel/i);
+  assert.deepEqual(readdirSync(ops.downloads),[]);
+});

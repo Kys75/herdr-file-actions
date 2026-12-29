@@ -13,6 +13,7 @@ import { Viewer, openViewer } from "./viewer.js";
 import { actions, dispatch } from "./actions.js";
 import { fetchFile, copyLease, sweep } from "./transfer.js";
 
+const VERSION="0.2.0";
 const leaf=p=>p.split("/").filter(Boolean).pop() || "/";
 const desktop=()=>({exec:command,cache:appHome()+"/data/file-actions/cache",downloads:home()+"/Downloads/Herdr"});
 
@@ -21,6 +22,9 @@ export default class FileActions extends View {
     this.busy="Finding file…";
     this.index=0;
     if (checking()) return;
+    const mode=typeof host.pointerAnchor==="function"?"enhanced":"stock";
+    const loaded=VERSION+"/"+mode;
+    if (host.shared("file-actions.loaded")!==loaded) host.setShared("file-actions.loaded",loaded);
     const p=props() || {};
     this.overlay=p.overlay;
     if (p.conversation && !p.overlay) {
@@ -47,7 +51,7 @@ export default class FileActions extends View {
       if (this.row && (!this.row.path?.startsWith("/") || p.source.instance!==source.instance ||
           (p.source.origin && p.source.origin!==source.origin))) throw new Error(changed);
       const files=this.row ? await inspect(source,[this.row.path]) :
-        !source.machine && link.path?.startsWith("/") ? await inspect(source,[link.path]) :
+        !source.machine && !link.raw.startsWith("~/") && link.path?.startsWith("/") ? await inspect(source,[link.path]) :
         await resolveReference(link,paths=>inspect(source,paths));
       this.check();
       if (!files.length) throw new Error("No matching file. Select the full path.");
@@ -59,9 +63,10 @@ export default class FileActions extends View {
 
   close() {
     this.closed=true;
-    this.viewer?.close();
+    const release=this.viewer?.close();
     this.conversation?.close();
     this.answer?.(false);
+    return release || this.cancelTransfer?.();
   }
 
   check() {
@@ -108,6 +113,7 @@ export default class FileActions extends View {
 
   async perform(action,cx) {
     const {file,source}=this;
+    this.lastAction=action;
     this.cancelled=false;
     if (String(action).startsWith("files:")) {
       if (!this.row?.actions?.some(([,key])=>key===action)) throw new Error(changed);
@@ -121,6 +127,7 @@ export default class FileActions extends View {
       ...desktop(),
       verify:async ()=>{this.check(); await verify(file,source); this.check();},
       active:()=>!this.closed,
+      stage:cancel=>{this.cancelTransfer=cancel;},
       sleep:ms=>cx.sleep(ms),
       confirm:details=>new Promise(resolve=>{
         this.confirm=details;
@@ -154,7 +161,7 @@ export default class FileActions extends View {
     const t=theme(), file=this.file;
     const frame=v_flex().size_full().bg(t.surface).text_color(t.foreground).text_size(13);
     if (this.handle) frame.track_focus(this.handle);
-    if (file) frame.child(h_flex().h(34).flex_none().px(12).gap(8).items_center()
+    if (file) frame.child(h_flex().id("source").tooltip("File Actions "+VERSION).h(34).flex_none().px(12).gap(8).items_center()
       .child(div().flex_1().min_w(0).font_semibold().truncate().child(leaf(file.path)))
       .child(div().text_size(11).text_color(t.muted).child(this.source.machine || "This Mac")));
     if (this.confirm) {
@@ -167,10 +174,18 @@ export default class FileActions extends View {
           .rounded(6).bg(i?t.accent:t.hover).text_color(i?t.accent_foreground:t.foreground).cursor_pointer()
           .on_click(()=>this.answer?.(!!i)).child(label)))));
     }
-    if (this.busy) return frame.child(div().p(14).child(this.busy));
+    if (this.busy) {
+      frame.child(div().p(14).child(this.busy));
+      if (this.cancelTransfer) frame.child(div().id("cancel").mx(12).p(8).rounded(6).cursor_pointer()
+        .hover(el=>el.bg(t.hover)).on_click(()=>closeOverlay(this.overlay)).child("Cancel transfer"));
+      return frame;
+    }
     if (this.error) {
       frame.child(div().px(12).py(8).whitespace_normal().text_color(t.blocked).child(this.error));
       if (!this.overlay || !file || this.error===changed) return frame;
+      if (this.lastAction && /retry/i.test(this.error))
+        frame.child(div().id("retry").px(12).py(6).cursor_pointer().text_color(t.accent)
+          .on_click((_,cx)=>this.choose(this.lastAction,cx)).child("Retry"));
     }
     if (!file) frame.child(div().px(12).py(8).font_semibold().child("Choose a file · "+(this.source.machine || "This Mac")));
     else {

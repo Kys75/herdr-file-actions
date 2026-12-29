@@ -9,6 +9,7 @@ test "$(git -C "$HOST" rev-parse HEAD)" = 4e6c8b3b3a146925aeae9069d4c06d328c2c44
 git -C "$HOST" submodule update --init --depth 1 vendor/ghostty
 git -C "$HOST" apply --check "$PWD/host/herdr-app-0.1.21.patch"
 git -C "$HOST" apply "$PWD/host/herdr-app-0.1.21.patch"
+git -C "$HOST" add -N src/terminal/pointer.rs
 node scripts/check-host.mjs "$HOST"
 (cd "$HOST" && cargo test --locked --test api_lock && cargo build --locked --release --bin herdr-app)
 ~~~
@@ -21,7 +22,7 @@ An active link handler opts in with `"terminal_pointer": 1` and a self-contained
 
 Return null to decline. A claim needs a nonempty raw target and valid spans covering the point. The host rejects partial wide glyphs, missing rows, out-of-range spans, mismatched URIs, exceptions and late results. The execution deadlines are 8 ms for hover and 32 ms for clicks. A decline retains the normal route. A claim delivers the source, link and `pointer` metadata to the mod's popup at the click position. The phase is `command` or `context`. The mod owns the action from then on.
 
-The popup must check `pointerAnchor(id)` before use. The ID belongs to this owner and this terminal view. The host compares geometry, source directory, labels, original URI, spans and recognition result anew. A redraw outside the target can pass. A replaced view, new claim in that pane, close, disconnect, reattachment or five-minute expiry invalidates the old request. No terminal row is saved to layout props.
+The popup must check `pointerAnchor(pointer.anchor)` before use. A new random token belongs to each claim and is delivered only to the popup. Its ordinary overlay ID cannot validate a hit. Rechecking uses the originating terminal view and script identity across asynchronous calls. The host compares geometry, source directory, labels, original URI, spans and recognition result anew. A redraw outside the target can pass. A replaced view, new claim in that pane, close, disconnect, reattachment or five-minute expiry invalidates the old request. No terminal row is saved to layout props.
 
 ### Explicit visible destinations
 
@@ -30,3 +31,9 @@ The optional `terminalVisibleLinks(terminal)` reader exposes bounded OSC 8 runs 
 ## Attribution
 
 Changes to Herdr App by the Herdr File Actions contributors, 2026. The patch includes context from Apache-2.0 licensed Herdr App and is distributed under [that license](../docs/reference/herdr-app-0.1.21/LICENSE). Retain the original license and [third-party notices](https://github.com/herdrdev/herdr-app/blob/4e6c8b3b3a146925aeae9069d4c06d328c2c44a1/THIRD-PARTY-NOTICES) with any redistributed build. This is an independent integration. No change to Herdr Core is required.
+
+## Packaging
+
+For a separate Apple Silicon app with its own home and the existing Core, run `sh scripts/package-client.sh "$HOST" "$OUTPUT"` from the File Actions source root. Use an absolute, fresh output directory. The script checks the host diff, builds the release, remaps the builder's home, verifies the bundled files and signs the app ad hoc. The executable in `Contents/MacOS/FileActions` is the launcher and CLI entry point. It keeps an explicit `HERDR_APP_HOME` for isolated validation. Otherwise it selects `~/.config/herdr-file-actions`. Do not replace the stock CLI link.
+
+Use `node scripts/package-mod.mjs "$OUTPUT"` for the independent mod archive. The archive includes its source, installer, panel builder, notices, README, manual recipe and checksum list. No terminal fixture, app configuration, API declaration generated on a developer's machine or user-specific layout is packaged.

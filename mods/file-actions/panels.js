@@ -1,9 +1,9 @@
 import * as host from "herdr";
 import { div } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState } from "gpui-base";
-import { capture, bindOrigin, assertContext, changed, scopeKey } from "./source.js";
+import { capture, bindOrigin, assertContext, changed, scopeKey, sourceExec } from "./source.js";
 import { nonce, revision, state } from "./session.js";
-import { command, inspect } from "./io.js";
+import { inspect } from "./io.js";
 import { recentItems, fileFilter, filters, scanVisible, listKey, navigationKey } from "./panel-model.js";
 
 function node(root,id) {
@@ -56,7 +56,7 @@ async function scan(source) {
   const rows=host.terminalRows(source.terminal,from,count)?.rows;
   if (!rows) return [];
   const home=rows.some(row=>row.cells.some(cell=>cell.text==="~")) ?
-    (await command("/usr/bin/printenv",["HOME"],"Home unavailable.",{on:source.machine})).trimEnd() : null;
+    (await sourceExec(host,source.machine,"/usr/bin/printenv",["HOME"])).trimEnd() : null;
   return scanVisible(source,rows,links?.links || [],paths=>inspect(source,paths,true),home);
 }
 

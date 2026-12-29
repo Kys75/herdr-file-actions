@@ -173,6 +173,7 @@ export class Viewer {
     if (source.machine) {
       path=await fetchFile(file,source,false,{
         cache:host.appHome()+"/data/file-actions/cache",exec:command,
+        stage:cancel=>{this.cancelTransfer=cancel;},
         active:()=>!this.closed,verify:()=>verify(file,source,false),sleep:ms=>cx.sleep(ms),
         progress:done=>{this.progress=done+" of "+file.size+" bytes";cx.notify();},
         confirm:details=>new Promise(resolve=>{
@@ -203,6 +204,7 @@ export class Viewer {
     this.answer?.(false);
     for(const doc of this.documents.values()) this.dispose(doc);
     this.documents.clear();
+    return this.cancelTransfer?.();
   }
 
   edit(cx,key,remove=false) {

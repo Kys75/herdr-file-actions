@@ -111,3 +111,17 @@ test("a new foreground agent or explicit discussion label cuts off the old termi
   record.labels={"file-actions.conversation":"next"};
   assert.throws(()=>assertContext(host,b),/changed/);
 });
+
+test("home expansion and bare search use the source Core when the app has a different home",async ()=>{
+  const {host}=setup();
+  const {sourceExec}=await import("../mods/file-actions/source.js");
+  const calls=[];
+  host.hc=async args=>{calls.push(args);return {code:0,stdout:"/source/home\n"};};
+  host.exec=async (...args)=>{calls.push(args);return {code:0,stdout:"/peer/home\n"};};
+  assert.equal(await sourceExec(host,null,"/usr/bin/printenv",["HOME"]),"/source/home\n");
+  assert.deepEqual(calls[0],["exec","--timeout","10","--","/usr/bin/printenv","HOME"]);
+  assert.equal(await sourceExec(host,"demo","/usr/bin/printenv",["HOME"]),"/peer/home\n");
+  assert.equal(calls[1][2].on,"demo");
+  host.hc=async()=>{throw Error("private diagnostic");};
+  await assert.rejects(sourceExec(host,null,"/bin/sh",[]),/Check access/);
+});

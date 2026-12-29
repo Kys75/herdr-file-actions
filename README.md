@@ -1,57 +1,71 @@
 # Herdr File Actions
 
-Open a document in its default Mac app, reveal it in Finder to share it, or keep a Markdown preview beside your conversation.
+Right-click a document in Herdr, open it in the Mac's default app, reveal it in Finder, or read it beside the conversation. For a remote file, keep a temporary local copy or explicitly download one.
 
-**0.1.0 · Developer preview** for [Herdr App](https://github.com/herdrdev/herdr-app) on macOS. The mod uses the desktop API available in 0.1.21. It has no npm or Python runtime dependencies.
+**0.2.0 release candidate** for macOS and Herdr App 0.1.21. The [acceptance tracker](https://github.com/Kys75/herdr-file-actions/blob/main/TASKS.md) distinguishes real desktop runs from automated checks. The last published developer preview has [different gestures](https://github.com/Kys75/herdr-file-actions/tree/v0.1.0).
 
 ## Use
 
-- **Command-click a recognized file path** in a terminal to bring up the file menu.
-- For a bare filename such as **现有资料.rar，**, select the filename in the terminal, open the command palette with **Command-Shift-P**, and choose **File Actions for Selection**. The selection must be a single logical line. Soft wraps and wide characters are supported.
-- Select a result if several folders contain the same name. The lookup checks the source terminal's working directory first. For a bare name it also checks immediate, visible subfolders of that directory, except under the filesystem root or home.
-- **Open** uses the default macOS association. **Reveal in Finder** selects the file without opening it. Use Reveal for archives if you do not want them extracted.
-- **Preview in Herdr** opens a read-only tab. **Split Right** and **Split Down** add a read-only viewer beside the source conversation. Markdown is rendered and supported text formats use a code view. The limit is 1 MiB.
-- **Copy Path** copies the original absolute path. On remote machines, **Download** saves a fresh local copy. Open and Reveal also save a copy first. Look in the machine-specific subfolder under **Downloads/Herdr**. Edits are never synced back.
+| Gesture | Enhanced desktop | Stock desktop |
+|---|---|---|
+| Hover over a path | Underline and pointing hand using visible cells | Standard Herdr behavior |
+| Right-click the filename | File actions for that reference | Standard pane menu |
+| Right-click a gap | Original pane controls, even with an old selection | Original pane controls |
+| Command-click | Direct Open with any necessary checks | Direct Open for file links detected by Herdr |
+| Select a path and press Command-Shift-P | Choose **File Actions for Selection** | Same command |
+| Right-click a panel row | Common file menu with the panel adapters | Same menu with the adapters |
 
-Herdr 0.1.21 provides a terminal ID and pane ID to its right-click menu. It does not provide the clicked word or cell. This release leaves the terminal right-click menu and Files panel alone. A file-only right-click menu at an exact terminal position is still a goal.
+Ordinary clicks and drag selection still work. If the terminal program owns right-clicks, use Shift-right-click to route a click to Herdr. Web links retain their normal behavior. The selection command accepts a single logical line with soft wraps. The enhanced recognizer also handles verified continuations across hard breaks and table cells.
+
+A highlight marks a possible reference. The click verifies the source, file and location. For a missing bare name, the mod can search the closest verified Git worktree. Multiple matches show full paths and source modification times, newest first. Select one explicitly or press Escape. A changed target or an incomplete search requires another selection.
+
+### Actions
+
+- **Open** uses the configured Mac application. **Reveal in Finder** selects the file or folder in its parent. Use Reveal to share an archive without opening it.
+- **Preview in Herdr** creates a read-only area in the source space. Open more files to get inner tabs. **Split Right** and **Split Down** create independent viewers. Close a single inner tab with its ×. A stale view retains its last contents and offers **Retry**.
+- **Copy Path** puts the original absolute source path on the Mac pasteboard. **Copy File** puts a file URL there for Finder or a compatible draft. A remote file is copied to the Mac first.
+- **Download** is available for remote files. Copies go to `~/Downloads/Herdr`. A conflicting name gets a numbered suffix. Opening a remote folder navigates Files. **Terminal folder** returns to the directory the panel was following.
+
+**Conversation Files** sits next to Files and Changes. Use Refresh to check visible references, enter a filename fragment and choose a type. A mention alone does not establish that an agent produced a file. Where a stable discussion identifier is unavailable the panel says **Current terminal**. Its temporary list is scoped to that terminal instance. A fresh terminal is the clearest boundary when changing discussions inside an agent that does not expose a switch. The mod does not read full conversation history.
 
 ## Install in a personal layout
 
-Review the source before installing. Herdr mods can run programs with your account's permissions. Back up your active layout and note its current name. Duplicate that layout in Herdr, switch to the duplicate, and give it a distinct name such as **main-file-actions**. If another file handler is installed, keep it out of the test layout or place File Actions first.
+Use Node 22 or later for the installer. The runtime is a JavaScript mod for Herdr and has no npm services. Review any mod before installing it. Herdr mods can run programs with your account's permissions.
 
-From this repository's root, in a Mac terminal, run
+1. Start Herdr App 0.1.21 once. Confirm `herdr-app --version` and `hc --version`. The tested Core is 0.1.23. The display Mac and source computers need system Perl with Time::HiRes, Fcntl and Digest::SHA. The Mac also uses its built-in AppKit, AppleScript, open, sips and pbcopy tools.
+2. For both panels use [Files Transfer at 28f84dd](https://github.com/vladimiryakimenko/herdr-files-transfer/tree/28f84ddd0b72704011740a428cf722ddf455648c). Keep its original folder in `mods/files-transfer`. The adapter checks that version and the built-in Sheet tabs files. If either check fails, the originals stay in place. The original panel's remote uploads and explicit folder transfers need its usual SSH connection.
+3. Extract the mod archive and run the installer from the extracted folder, or run it from this checkout. Save the printed rollback command. Pick one of the installation modes below.
+
+**Enhanced desktop.** Install the separately built Apple Silicon application as `~/Applications/Herdr File Actions.app`, keeping Herdr.app installed. The independent build is ad-hoc signed and has no Apple notarization. If macOS does not accept it, use the [source build instructions](https://github.com/Kys75/herdr-file-actions/tree/main/host). Install the layout before first use.
 
 ~~~sh
-(
-  set -eu
-  dst="$HOME/.config/herdr-app/mods/file-actions"
-  test ! -e "$dst" && test ! -L "$dst" || exit 1
-  herdr-app check "$PWD/mods/file-actions"
-  cp -R mods/file-actions "$dst"
-)
+node scripts/install.mjs --enhanced --base main
 ~~~
 
-Check the duplicate layout's root **link_handlers** array. Herdr may register a new handler automatically. Ensure **file-actions** appears once and precedes other handlers for files. Preserve unrelated URL handlers. Check the running layout with **herdr-app status**.
+Open Herdr File Actions and select **main-file-actions-v2** with Command-Shift-L. The launcher uses `~/.config/herdr-file-actions` for desktop files by default. It retains the existing Core connection and leaves the stock desktop CLI in place. A separate app home can still display real terminals. For an isolated test set both a separate app home and a dedicated Core session. The enhanced app does not follow stock app updates automatically.
 
-To revert, switch to the original layout with **Command-Shift-L**. Check its handler list too, since Herdr may have added new handlers automatically. Remove only the **file-actions** entry if present. Close test previews before moving the installed mod folder out of **mods**.
+**Stock desktop.** Switch to the built-in main layout before a first install. Herdr can automatically register a newly discovered handler in a personal layout. The following command uses the stock app home.
 
-## File handling and limits
+~~~sh
+node scripts/install.mjs --base main
+~~~
 
-The link handler receives the clicked target and source context. Selection mode reads only the selected terminal rows. The mod runs fixed shell scripts with paths as positional arguments to check metadata and find candidates on the source machine. It uses Herdr's text reader for previews, and the local macOS open and pbcopy tools for desktop actions. It has no analytics or external service.
+Select **main-file-actions-v2** with Command-Shift-L. Use `--base` with the name of a compatible original personal layout to retain its other blocks and link handlers. Choose a new destination with `--layout`. Add `--mod-only` to install the core actions without panel integration. That mode omits Files row handling, remote folder navigation and Conversation Files. Keep the original mod folder and layout names available for recovery.
 
-- Use only trusted files. Open launches the registered application. Executable files, symlinks and common launcher formats have restricted actions. These checks cannot establish that a document is safe.
-- Remote actions use the existing Herdr machine and **hc exec** with a POSIX shell, stat and cat. Desktop copies are limited to 8 MiB. Use your usual transfer tool for larger files. Remote folders are never downloaded recursively.
-- File metadata is checked again before opening. File copies are saved under unique names and checked for expected length. Copies remain until you remove them.
-- The preview does not monitor ongoing changes. Open the file again to reload. Line suffixes help resolve a path but do not move the editor cursor.
+### Update and rollback
+
+Run the same installer with the same base and destination for an update. It checks staged copies before replacing files. Backups are in the selected app home's `data/file-actions/installs`. For rollback, close test previews, switch back to the saved original layout, and run the exact rollback command printed during installation. Use the same home and roll back the latest installation first. Manually changed installation files require review before automatic restoration. For desktop rollback, reopen stock Herdr without stopping Core. Keep your permanent downloads and any locally edited copies.
+
+### Data and limits
+
+- Remote actions use the original machine ID, session and Core route. The mod does not send terminal transcripts to a service or write edits back. Temporary file copies live under `data/file-actions/cache` in the desktop app home. The installer leaves this data alone.
+- Files of 8 MiB or larger require confirmation before a full remote transfer. The transport verifies each bounded read and compares SHA-256 digests. The cache retains recently used copies for seven days and protects edited files and active or uncertain clipboard leases. Keep a permanent copy with Download.
+- Git search stops at 30,000 entries, 64 matches, 128 KiB of records or its time budget. It skips repository metadata and does not follow directory symlinks. Use an absolute path outside a verified project.
+- UTF-8 text over 1 MiB is read in 256 KiB pages. Markdown formatting is per page. Native image previews use macOS conversion with a 40 megapixel safety limit. PDF, office and other unsupported formats retain external actions. A diagnostic line suffix helps find a document without choosing an editor.
+- Only open trusted documents. Launchers, application bundles, executable files, links and special files have restricted actions. No filename test can guarantee document safety. Clipboard and external app behavior depend on macOS and the receiving application.
 
 ## Development
 
-For a continuing implementation run, read the [agent guide](AGENTS.md), [delivery goal](GOAL.md) and [current checkpoint](TASKS.md). Run `node scripts/check-goal.mjs` to see which requirements and acceptance groups are still open.
+Read the [project guide](https://github.com/Kys75/herdr-file-actions/tree/main/docs) and [manual checks](RECIPE.md). The desktop changes are a separately maintained patch against the pinned host. Run `node --test tests/*.test.js`, `sh tests/check-views.sh` and the [host checks](https://github.com/Kys75/herdr-file-actions/tree/main/host). The strict tracker checks evidence links and status. Live checks remain essential.
 
-Start with the [product requirements, revision 2](docs/requirements.md). The [architecture](docs/architecture.md) explains component boundaries. The [verification matrix](docs/verification.md#traceability-matrix) links each requirement to its [technical design](docs/technical-design.md) and expected evidence. For precise right-click support, see the [desktop extension proposal](docs/host-integration.md).
-
-For the released preview use the [v0.1.0 implementation notes](docs/development.md) and [acceptance record](docs/acceptance-v0.1.0.md). The [project guide](docs/README.md) also covers community research and versioned references.
-
-Run **node --test tests/*.test.js** with Node 22 or later. Run **sh tests/check-views.sh** on a Mac with Herdr installed to exercise the checker with a test menu, chooser and Markdown viewer. Before rollout, follow [the manual checks](RECIPE.md). These include an actual click, both split directions, a remote copy comparison and restoring the previous layout.
-
-[MIT license](LICENSE) for the mod. [Reference materials](docs/reference/README.md) retain their original licenses. Independent community project.
+File Actions is MIT licensed. Generated adapters retain their Apache-2.0 license and notices. The desktop integration includes Herdr's license and third-party notices.

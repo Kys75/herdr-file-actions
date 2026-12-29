@@ -1,8 +1,16 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index dda3c73..e042e20 100644
+index dda3c73..3fc4503 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -3586,6 +3586,7 @@ dependencies = [
+@@ -3570,6 +3570,7 @@ dependencies = [
+  "async-channel",
+  "base64",
+  "fancy-regex 0.19.2",
++ "getrandom 0.4.3",
+  "ghostty-sys",
+  "gpui-base",
+  "gpui-pre",
+@@ -3586,6 +3587,7 @@ dependencies = [
   "objc2-app-kit 0.3.2",
   "objc2-foundation 0.3.2",
   "png 0.17.16",
@@ -11,19 +19,20 @@ index dda3c73..e042e20 100644
   "regex",
   "serde",
 diff --git a/Cargo.toml b/Cargo.toml
-index a8d2dac..dacbd48 100644
+index a8d2dac..b7d77e9 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -16,6 +16,7 @@ license.workspace = true
+@@ -16,6 +16,8 @@ license.workspace = true
  publish.workspace = true
 
  [dependencies]
++getrandom = "0.4"
 +quickjs-jit = { version = "0.12.11", git = "https://github.com/longbridge/quickjs-jit", rev = "96593cd7a54440ac060a391b8baea7e9a3cf1393" }
  ghostty-sys = { path = "crates/ghostty-sys" }
  gpui = { package = "gpui-pre", version = "=0.3.14", features = ["render-to-image"] }
  gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
 diff --git a/api/herdr.d.ts b/api/herdr.d.ts
-index 635dcc0..ce48b50 100644
+index 635dcc0..8923c61 100644
 --- a/api/herdr.d.ts
 +++ b/api/herdr.d.ts
 @@ -269,6 +269,15 @@ export function setAgentOrder(addresses: string[]): null;
@@ -32,7 +41,7 @@ index 635dcc0..ce48b50 100644
 
 +/** Optional terminal_pointer v1 in the File Actions desktop build. Valid only
 + *  for the owning popup while the original display cells and URI still match. */
-+export function pointerAnchor(id: string): boolean;
++export function pointerAnchor(token: string): boolean;
 +/** Optional visible OSC 8 destinations with [URI, row, start, exclusive end].
 + * Rows are relative to from. No saved history or subscription. */
 +export function terminalVisibleLinks(terminal: string): {
@@ -43,7 +52,7 @@ index 635dcc0..ce48b50 100644
   *  from and count are nonnegative whole numbers. Row numbers match TerminalCell.
   *  total includes the active screen. wrapped means the row wraps onto the next.
 diff --git a/defaults/AGENTS.md b/defaults/AGENTS.md
-index 272d5f9..0aa77b2 100644
+index 272d5f9..b97024b 100644
 --- a/defaults/AGENTS.md
 +++ b/defaults/AGENTS.md
 @@ -1423,6 +1423,12 @@ All of it is in `herdr.d.ts`. In short:
@@ -53,14 +62,14 @@ index 272d5f9..0aa77b2 100644
 +  This separate desktop build supports optional `"terminal_pointer": 1` on
 +  an active link handler. Its standalone pointer.js exports synchronous
 +  `recognize(sample)` for exact hover, right-click and Command-click.
-+  Recheck the popup's `pointer.anchor` with `pointerAnchor(id)` before acting.
++  Recheck the popup's `pointer.anchor` with `pointerAnchor(token)` before acting.
 +  The optional `terminalVisibleLinks(terminal)` returns only visible OSC 8 runs.
 +  Other hosts may omit these functions. Keep the stock link and selection paths.
    `terminalRows(terminal, from, count)` reads up to 128 terminal rows with their cell
    text, widths and wraps for copy-mode motions and searches, or returns null without
    an attached view. Reading rows does not subscribe to terminal output.
 diff --git a/defaults/herdr.d.ts b/defaults/herdr.d.ts
-index 635dcc0..ce48b50 100644
+index 635dcc0..8923c61 100644
 --- a/defaults/herdr.d.ts
 +++ b/defaults/herdr.d.ts
 @@ -269,6 +269,15 @@ export function setAgentOrder(addresses: string[]): null;
@@ -69,7 +78,7 @@ index 635dcc0..ce48b50 100644
 
 +/** Optional terminal_pointer v1 in the File Actions desktop build. Valid only
 + *  for the owning popup while the original display cells and URI still match. */
-+export function pointerAnchor(id: string): boolean;
++export function pointerAnchor(token: string): boolean;
 +/** Optional visible OSC 8 destinations with [URI, row, start, exclusive end].
 + * Rows are relative to from. No saved history or subscription. */
 +export function terminalVisibleLinks(terminal: string): {
@@ -80,7 +89,7 @@ index 635dcc0..ce48b50 100644
   *  from and count are nonnegative whole numbers. Row numbers match TerminalCell.
   *  total includes the active screen. wrapped means the row wraps onto the next.
 diff --git a/src/mods.rs b/src/mods.rs
-index fcbe5c5..2924e33 100644
+index fcbe5c5..7c6f552 100644
 --- a/src/mods.rs
 +++ b/src/mods.rs
 @@ -464,6 +464,8 @@ pub struct Hint {
@@ -92,15 +101,7 @@ index fcbe5c5..2924e33 100644
  }
 
  fn parse_link_rules(source: &std::io::Result<String>, link_manifest: bool) -> Result<Vec<links::Rule>, String> {
-@@ -1357,6 +1359,7 @@ fn module(inst: Instance, copy: u64) -> HostModule {
-         copies.insert(copy, Rc::downgrade(&reads));
-     });
-     let props = inst.props.clone();
-+    let pointer_owner = inst.name.clone();
-     let feedback_frame = inst.name == "frame-feedback";
-     let settings_frame = inst.name == "frame-settings";
-     let feedback_from = inst.props.get("from").and_then(Value::as_str).unwrap_or("person").to_owned();
-@@ -1544,6 +1547,23 @@ fn module(inst: Instance, copy: u64) -> HostModule {
+@@ -1544,6 +1546,23 @@ fn module(inst: Instance, copy: u64) -> HostModule {
          })
          .function("terminals", reader(reads.clone(), "terminals", |s| &s.terminals))
          .function("terminalRows", terminal_rows)
@@ -114,10 +115,10 @@ index fcbe5c5..2924e33 100644
 +            })).flatten();
 +            Ok(links.as_ref().map(to_host).unwrap_or(HostValue::Null))
 +        })
-+        .function("pointerAnchor", move |args| {
-+            let id = args.string(0)?;
++        .function("pointerAnchor", |args| {
++            let token = args.string(0)?;
 +            let valid = herdr_shell::with_current_app(|cx| PANE_VIEWS.with_borrow(|views| {
-+                views.values().filter_map(|v| v.upgrade()).any(|v| v.read(cx).check_pointer(id, &pointer_owner))
++                views.values().filter_map(|v| v.upgrade()).any(|v| v.read(cx).check_pointer(token))
 +            })).unwrap_or(false);
 +            Ok(HostValue::Bool(valid))
 +        })
@@ -125,7 +126,7 @@ index fcbe5c5..2924e33 100644
          .function("layout", reader(reads.clone(), "layout", |s| &s.layout))
          .function("layoutOptions", reader(reads.clone(), "layoutOptions", |s| &s.layout_options))
 diff --git a/src/terminal.rs b/src/terminal.rs
-index 68ff93d..88d61ef 100644
+index 68ff93d..687e251 100644
 --- a/src/terminal.rs
 +++ b/src/terminal.rs
 @@ -2,6 +2,7 @@
@@ -140,7 +141,7 @@ index 68ff93d..88d61ef 100644
      Ended,
      /// Right-click where the program doesn't take the mouse: the pane menu.
      ContextMenu(Point<Pixels>),
-+    Pointer { at: Point<Pixels>, phase: &'static str, id: String, name: String, link: Value },
++    Pointer { at: Point<Pixels>, phase: &'static str, id: String, token: String, name: String, link: Value },
      /// Something the person asked for failed: an error toast.
      Notice { title: String, body: String },
  }
@@ -262,19 +263,21 @@ index 68ff93d..88d61ef 100644
                  }
 diff --git a/src/terminal/pointer.rs b/src/terminal/pointer.rs
 new file mode 100644
-index 0000000..ee3888b
+index 0000000..efd84f3
 --- /dev/null
 +++ b/src/terminal/pointer.rs
-@@ -0,0 +1,218 @@
+@@ -0,0 +1,237 @@
 +//! Optional terminal_pointer v1. A bare VM has no modules, I/O or host callbacks.
 +//! Execute only on input, never while rendering. The active mod supplies the grammar.
 +use super::*;
 +use rquickjs::{Context as JsContext, Function, Module, Runtime};
 +use std::time::SystemTime;
++use sha2::{Digest, Sha256};
 +
 +#[derive(Default)]
 +pub(crate) struct Handler {
-+    revision: Option<(String, SystemTime)>,
++    observed: Option<(String, SystemTime)>,
++    revision: Option<(String, [u8; 32])>,
 +    script: Option<Script>,
 +}
 +
@@ -302,12 +305,12 @@ index 0000000..ee3888b
 +        Some(Self { context, deadline })
 +    }
 +
-+    fn run(&self, sample: &Value, phase: &str) -> Option<Value> {
++    fn run(&self, sample: &str, phase: &str) -> Option<Value> {
 +        let deadline = Instant::now() + Duration::from_millis(if phase == "hover" { 8 } else { 32 });
 +        self.deadline.set(deadline);
 +        let answer = self.context.with(|ctx| {
 +            let f: Function = ctx.globals().get("recognize").ok()?;
-+            let arg = ctx.json_parse(sample.to_string()).ok()?;
++            let arg = ctx.json_parse(sample).ok()?;
 +            let value: rquickjs::Value = f.call((arg,)).ok()?;
 +            if !value.is_object() { return None; }
 +            let text = ctx.json_stringify(value).ok()??.to_string().ok()?;
@@ -321,13 +324,19 @@ index 0000000..ee3888b
 +impl Handler {
 +    pub(crate) fn refresh(&mut self, active: Option<(&String, &crate::mods::Found)>) {
 +        let revision = active.map(|(name, folder)| (name.clone(), folder.stamp));
-+        if self.revision == revision { return; }
-+        self.revision = revision;
-+        self.script = active.and_then(|(_, folder)| {
++        if self.observed == revision { return; }
++        self.observed = revision;
++        // Opening the first popup may create type declarations next to the
++        // script. A directory timestamp alone cannot invalidate its claims.
++        let source = active.and_then(|(name, folder)| {
 +            let path = folder.dir.join("pointer.js");
 +            if path.is_symlink() || path.metadata().ok()?.len() > 128 * 1024 { return None; }
-+            Script::load(std::fs::read_to_string(path).ok()?)
++            Some((name, std::fs::read_to_string(path).ok()?))
 +        });
++        let revision = source.as_ref().map(|(name, code)| ((*name).clone(), Sha256::digest(code.as_bytes()).into()));
++        if self.revision == revision { return; }
++        self.revision = revision;
++        self.script = source.and_then(|(_, code)| Script::load(code));
 +    }
 +}
 +
@@ -347,7 +356,7 @@ index 0000000..ee3888b
 +
 +#[derive(PartialEq)]
 +pub(super) struct Hit {
-+    revision: (String, SystemTime),
++    revision: (String, [u8; 32]),
 +    geometry: Geometry,
 +    link: Value,
 +    spans: vt::Spans,
@@ -356,8 +365,8 @@ index 0000000..ee3888b
 +}
 +
 +struct Anchor {
-+    id: String, at: Point<Pixels>, phase: &'static str, hit: Hit,
-+    cwd: Option<PathBuf>, expires: Instant,
++    id: String, token: String, at: Point<Pixels>, phase: &'static str, hit: Hit,
++    cwd: Option<PathBuf>, expires: Instant, fingerprint: [u8; 32],
 +}
 +
 +#[derive(Default)]
@@ -391,7 +400,7 @@ index 0000000..ee3888b
 +        json!({"from":from, "count":count, "columns":geo.cols, "links":g.vt.marked_runs(from, count)})
 +    }
 +
-+    fn pointer_hit(&self, at: Point<Pixels>, phase: &str) -> Option<Hit> {
++    fn pointer_hit(&self, at: Point<Pixels>, phase: &str, anchor: Option<&Anchor>) -> Option<(Hit, [u8; 32])> {
 +        let handler = self.pointer_handler.borrow();
 +        let script = handler.script.as_ref()?;
 +        if self.ended.is_some() { return None; }
@@ -414,8 +423,14 @@ index 0000000..ee3888b
 +            json!({"cells": cells, "wrapped": line.wrapped})
 +        }).collect();
 +        let sample = json!({"version":1, "phase":phase, "columns":g.vt.cols,
-+                            "row":row-first, "col":col, "link":link, "rows":data});
-+        let answer = script.run(&sample, phase)?;
++                            "row":row-first, "col":col, "link":link, "rows":data}).to_string();
++        // Re-read the cells on every check. Identical input needs no second
++        // script invocation. If a neighbor changed, compare the new hit only.
++        let fingerprint: [u8; 32] = Sha256::digest(sample.as_bytes()).into();
++        let answer = match anchor {
++            Some(a) if a.fingerprint == fingerprint => a.hit.link.clone(),
++            _ => script.run(&sample, phase)?,
++        };
 +        let raw = answer["raw"].as_str()?;
 +        if raw.is_empty() || raw.len()>16384 || uri.as_deref().is_some_and(|s| s!=raw) { return None; }
 +        let mut spans: vt::Spans = serde_json::from_value(answer["spans"].clone()).ok()?;
@@ -440,24 +455,29 @@ index 0000000..ee3888b
 +            *end -= 1;
 +        }
 +        if !spans.iter().any(|&(y,a,b)| y==row && a<=col && col<=b) { return None; }
-+        Some(Hit { revision: handler.revision.clone()?, geometry, link: answer, spans, labels, uri })
++        Some((Hit { revision: handler.revision.clone()?, geometry, link: answer, spans, labels, uri }, fingerprint))
 +    }
 +
 +    pub(super) fn claim_pointer(&mut self, at: Point<Pixels>, phase: &'static str, cx: &mut Context<Self>) -> bool {
-+        let Some(hit) = self.pointer_hit(at, phase) else { return false };
++        let Some((hit, fingerprint)) = self.pointer_hit(at, phase, None) else { return false };
++        // Await continuations can run under another ambient mod policy.
++        // Only this popup receives the random token, separate from its public ID.
++        let mut bytes = [0u8; 16];
++        if getrandom::fill(&mut bytes).is_err() { return false; }
++        let token = format!("{:032x}", u128::from_ne_bytes(bytes));
 +        let id = crate::mods::new_overlay_id();
 +        cx.emit(TerminalEvent::Pointer {
-+            at, phase, id: id.clone(), name: hit.revision.0.clone(), link: hit.link.clone(),
++            at, phase, id: id.clone(), token: token.clone(), name: hit.revision.0.clone(), link: hit.link.clone(),
 +        });
-+        self.pointer.anchor.replace(Some(Anchor { id, at, hit, phase, cwd: self.cwd.clone(),
++        self.pointer.anchor.replace(Some(Anchor { id, token, at, hit, phase, fingerprint, cwd: self.cwd.clone(),
 +            expires: Instant::now() + Duration::from_secs(300) }));
 +        true
 +    }
 +
-+    pub(crate) fn check_pointer(&self, id: &str, owner: &str) -> bool {
++    pub(crate) fn check_pointer(&self, token: &str) -> bool {
 +        !self.lost && self.pointer.anchor.borrow().as_ref().is_some_and(|a| {
-+            a.id == id && a.hit.revision.0 == owner && a.expires > Instant::now() && self.cwd == a.cwd
-+                && self.pointer_hit(a.at, a.phase).as_ref() == Some(&a.hit)
++            a.token == token && a.expires > Instant::now() && self.cwd == a.cwd
++                && self.pointer_hit(a.at, a.phase, Some(a)).is_some_and(|(hit, _)| hit == a.hit)
 +        })
 +    }
 +
@@ -471,7 +491,7 @@ index 0000000..ee3888b
 +            if Geometry::of(&g) == hit.geometry && cell(&g, at).is_some_and(|(x,y)|
 +                hit.spans.iter().any(|&(r,a,b)| r==y && a<=x && x<=b)) { return; }
 +        }
-+        let next = self.pointer_hit(at, "hover");
++        let next = self.pointer_hit(at, "hover", None).map(|(hit, _)| hit);
 +        if next != self.pointer.hover {
 +            self.pointer.hover = next;
 +            cx.notify();
@@ -533,7 +553,7 @@ index 8230256..3ce19b9 100644
          let total = self.scrollbar().total;
          let end = total.min(from.saturating_add(count.min(MAX_TERMINAL_ROWS)));
 diff --git a/src/window.rs b/src/window.rs
-index 6a83add..7d30be9 100644
+index 6a83add..262cc13 100644
 --- a/src/window.rs
 +++ b/src/window.rs
 @@ -483,6 +483,7 @@ pub struct AppWindow {
@@ -568,7 +588,7 @@ index 6a83add..7d30be9 100644
                  }
                  TerminalEvent::SelectionChanged => this.publish_selection(&addr, window, cx),
                  TerminalEvent::Ended => this.terminal_ended(&block, window, cx),
-+                TerminalEvent::Pointer { at, phase, id, name, link } => {
++                TerminalEvent::Pointer { at, phase, id, token, name, link } => {
 +                    let source = this.link_source(&block, &addr);
 +                    let Some(folder) = this.view_mod(name) else { return };
 +                    let mut spec = mod_overlay(&folder.dir);
@@ -576,7 +596,7 @@ index 6a83add..7d30be9 100644
 +                    spec["kind"] = json!("popup");
 +                    spec["at"] = json!({"x":f32::from(at.x), "y":f32::from(at.y)});
 +                    spec["props"] = json!({"source":source, "link":link,
-+                        "pointer":{"version":1, "anchor":id, "phase":phase}});
++                        "pointer":{"version":1, "anchor":token, "phase":phase}});
 +                    this.open_overlay(id.clone(), spec, window, cx);
 +                }
                  TerminalEvent::ContextMenu(at) => {

@@ -91,3 +91,14 @@ export function fileKey(source,path) {
 export function scopeKey(source) {
   return JSON.stringify([source.origin,source.terminal,source.instance]);
 }
+
+// A parallel app home may differ from the local Core's login environment.
+export async function sourceExec(host,machine,program,args) {
+  try {
+    const result=machine===null ?
+      await host.hc(["exec","--timeout","10","--",program,...args]) :
+      await host.exec(program,args,{on:machine,timeout:10000});
+    if (result.code===0) return result.stdout;
+  } catch {}
+  throw new Error("Cannot read this file. Check access and retry.");
+}

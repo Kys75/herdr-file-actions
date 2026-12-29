@@ -1,6 +1,6 @@
 import * as host from "herdr";
 import { INSPECT, entries, unchanged } from "./files.js";
-import { changed, checkOrigin, assertContext } from "./source.js";
+import { changed, checkOrigin, assertContext, sourceExec } from "./source.js";
 
 const access="Cannot read this file. Check access and retry.";
 export async function command(program,args,message,options) {
@@ -14,8 +14,10 @@ export async function command(program,args,message,options) {
 export async function inspect(source,paths,batch=false) {
   await checkOrigin(host,source);
   const cwd=batch?"monitor":source.cwd?.startsWith("/") ? source.cwd : "";
-  const data=await command("/bin/sh",["-c",INSPECT,"file-actions",cwd,...paths],access,
-    {on:source.machine,timeout:10000});
+  const args=["-c",INSPECT,"file-actions",cwd,...paths];
+  const needsHome=paths.some(p=>p.startsWith("~/") || !p.includes("/"));
+  const data=source.machine || needsHome ? await sourceExec(host,source.machine,"/bin/sh",args) :
+    await command("/bin/sh",args,access,{timeout:10000});
   await checkOrigin(host,source);
   return entries(data);
 }

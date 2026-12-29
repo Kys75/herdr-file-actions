@@ -1,15 +1,15 @@
 # Herdr File Actions · project guide
 
-**Current release** [v0.1.0 developer preview](https://github.com/Kys75/herdr-file-actions/releases/tag/v0.1.0) · **Host tested** Herdr App 0.1.21 for macOS · **Last review** 2026-12-29
+**Active candidate** 0.2.0 · **Host** Herdr App 0.1.21 for macOS · **Previous release** [v0.1.0](https://github.com/Kys75/herdr-file-actions/releases/tag/v0.1.0)
 
-In **v0.1.0**, Command-click a recognized path to open the menu. For a bare filename, select it and use **Command-Shift-P → File Actions for Selection**. Typing `fileact` finds the command. The [new product requirements](requirements.md#interaction) assign the menu to right-click and direct opening to Command-click.
+The [current usage and installation guide](../README.md) describes the implementation on this branch. The v0.1.0 developer preview used a different Command-click gesture. Check the [delivery tracker](../TASKS.md) for measured results, remaining gaps and release status.
 
 ## Where to start
 
 | Question | Source |
 |---|---|
 | How do I resume work toward the complete product? | [Repository guide](../AGENTS.md), [delivery goal](../GOAL.md) and [current tasks and evidence](../TASKS.md) |
-| How do I use, install or roll back the preview? | [User guide](../README.md) |
+| How do I use, install or roll back the candidate? | [User guide](../README.md) |
 | What should happen on a file, a folder and empty space? | [Product requirements, revision 2](requirements.md) and [acceptance matrix](requirements.md#compatibility-and-acceptance) |
 | Where should I implement a change? | [Architecture, data contracts and request lifetime](architecture.md) |
 | How do I implement a particular requirement? | [FA-001 through FA-030](technical-design.md) or [look up an ID and its checks](verification.md#traceability-matrix) |
@@ -22,18 +22,10 @@ In **v0.1.0**, Command-click a recognized path to open the menu. For a bare file
 | Which community mods and older fixes informed the design? | [Research and regression cases](research.md) |
 | Where are the host API, old mouse patch and test sources? | [Offline references and licenses](reference/README.md) |
 
-## Priorities and draft sequence
+## Current build and evidence
 
-The [product requirements](requirements.md) define the confirmed scope. Use the [acceptance record](acceptance-v0.1.0.md) for the current preview. The [previous discussion draft](https://github.com/Kys75/herdr-file-actions/blob/189464a561c170d36844602080287fe867210ab0/docs/README.md#priorities-and-draft-sequence) predates the decisions on gestures, preview formats and file sharing.
+- [Desktop contract and source build](../host/README.md)
+- [Path regression results](evidence/parser-regressions.md) and [desktop observations](evidence/desktop-integration.md)
+- [Transfers](evidence/transfer-checks.md), [previews](evidence/preview-checks.md) and [panels and real producers](evidence/panels-and-producers.md)
 
-The stages below are a proposal for sequencing work. No dates or version assignments have been committed. Splitting work across previews leaves the P0 priorities unchanged.
-
-| Proposed stage | Work discussed |
-|---|---|
-| 0.2 | Distinguish a right-click on a path from a click on whitespace. Cover bare names, CJK punctuation, wrapped lines, duplicate names and output refresh. |
-| 0.3 | Bring the file actions to the Files panel alongside transfer controls. Verify remote handling across machines, including folders and larger copies. |
-| 0.4 | Validate preview reuse, refresh and image support using existing components. Exercise cache behavior, transfer progress and Conversation Files. |
-| 0.5 | Repeat the compatibility checks across local and remote machines and multiple agent interfaces. |
-| 1.0 | Review the evidence for all required behavior and outstanding limitations before a stable release and community submission. |
-
-The [pointer prototype](host-integration.md#prototype-checks) and the [path regression cases](verification.md#baseline-probes) can proceed independently. The [current API](development.md#right-click) cannot identify the right-clicked word in a stock terminal menu.
+The original [delivery sequence](https://github.com/Kys75/herdr-file-actions/blob/b965adb/docs/README.md#priorities-and-draft-sequence) described possibilities. The active scope includes all P0 and Required items together. See [the original release record](acceptance-v0.1.0.md) for the older, narrower implementation.

@@ -10,7 +10,10 @@
 import { View, div } from "gpui-kit";
 import { props, pointerAnchor, setShared } from "herdr";
 export default class TestView extends View {
-    init() { setShared("anchor", pointerAnchor(props().overlay)); }
+    init() {
+        const p=props();
+        setShared("anchor", !pointerAnchor(p.overlay) && pointerAnchor(p.pointer.anchor));
+    }
     render() { return div().child("Test"); }
 }"#;
         let (view, cx) = open_window(cx, "subject", view_js, json!({
@@ -57,13 +60,13 @@ export default class TestView extends View {
             copy.inst.clone()
         });
         let close = |cx:&mut VisualTestContext| {
-            let id = view.update_in(cx, |w,window,c| {
+            let token=current(cx).props["pointer"]["anchor"].as_str().unwrap_or("").to_owned();
+            view.update_in(cx, |w,window,c| {
                 let id = w.overlays[0].id.clone();
                 w.close_overlay(&id,window,c);
-                id
             });
             draw(cx);
-            assert!(!pane.update(cx, |t,_| t.check_pointer(&id,"subject")));
+            assert!(!pane.update(cx, |t,_| t.check_pointer(&token)));
         };
         let check = |cx:&mut VisualTestContext, col:i32,row:i32, expected:Option<&str>| {
             click(cx,col,row,MouseButton::Right,Default::default());
@@ -94,6 +97,17 @@ export default class TestView extends View {
         // hover above, then simulate a live binding for anchor validation.
         pane.update(cx,|t,_| t.lost=false);
         check(cx,2,0,Some("one.md"));
+        click(cx,2,0,MouseButton::Right,Default::default());
+        let popup=current(cx);
+        let original=popup.props["pointer"]["anchor"].as_str().unwrap();
+        // The first load generates JS type declarations in the same directory.
+        std::fs::write(folder.join("jsconfig.json"),"{}").unwrap();
+        view.update(cx,|w,_|{
+            w.folders.get_mut("subject").unwrap().stamp=std::time::SystemTime::now();
+            w.refresh_link_handlers();
+        });
+        assert!(pane.update(cx,|t,_| t.check_pointer(original)),"unrelated mod files are not a new recognizer");
+        close(cx);
         check(cx,8,0,None);
         check(cx,12,0,Some("two.txt"));
         assert!(pane.update(cx,|t,_| t.selection().is_some()));
@@ -113,11 +127,15 @@ export default class TestView extends View {
         let validate = |cx:&mut VisualTestContext,row:i32,edits:&[(&str,bool)]| {
             click(cx,2,row,MouseButton::Right,Default::default());
             let q=current(cx);
-            let id=q.props["overlay"].as_str().unwrap();
-            assert!(!pane.update(cx,|t,_| t.check_pointer(id,"wrong-owner")));
+            let id=q.props["pointer"]["anchor"].as_str().unwrap();
+            assert_eq!(id.len(),32);
+            assert_ne!(q.props["overlay"],id);
+            assert_ne!(original,id);
+            assert!(!pane.update(cx,|t,_| t.check_pointer(original)));
+            assert!(!pane.update(cx,|t,_| t.check_pointer("invalid")));
             for (edit,expected) in edits {
                 write(cx,edit);
-                assert_eq!(pane.update(cx,|t,_| t.check_pointer(id,"subject")),*expected);
+                assert_eq!(pane.update(cx,|t,_| t.check_pointer(id)),*expected);
             }
             close(cx);
         };
@@ -148,6 +166,22 @@ export default class TestView extends View {
         assert_eq!(current(cx).props["link"]["raw"],"alt.txt");
         close(cx);
         pane.update(cx,|t,_| t.right_click_to_program=false);
+        // With no grid change the host can verify the existing proof even if
+        // a second script call would miss its deadline.
+        std::fs::write(folder.join("pointer.js"),r#"
+let first=true;
+export function recognize(s) {
+    if (s.phase==="hover") return null;
+    if (!first) throw Error("unavailable");
+    first=false;
+    return {raw:"alt.txt",spans:[[0,0,7]]};
+}"#).unwrap();
+        view.update(cx,|w,_| {
+            w.folders=crate::mods::scan(&w.folders);
+            w.folders.get_mut("subject").unwrap().stamp=std::time::SystemTime::now();
+            w.refresh_link_handlers();
+        });
+        check(cx,2,0,Some("alt.txt"));
         for script in ["export function recognize(){while(true){}}",
                        "export function recognize(){throw Error('fail')}",
                        "export function recognize(){return {raw:'bad',spans:[[0,12,15]]}}",

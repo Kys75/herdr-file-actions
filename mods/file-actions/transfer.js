@@ -46,10 +46,17 @@ sub mark {
     print $fh "$sha $lease" or die;
     close $fh or die;
 }
+sub staged {
+    my ($d)=@_;
+    return if -l $d || !-o $d || -l "$d/.stage" || !-f "$d/.stage";
+    open my $fh,"<","$d/.stage" or return;
+    return (<$fh> // "") eq "herdr-file-actions-v2";
+}
 sub abort_stage {
     my ($d)=@_;
-    return if -l $d || -e "$d/.ready";
+    return if !staged($d) || -e "$d/.ready";
     unlink "$d/.part" if -f "$d/.part" && !-l "$d/.part";
+    unlink "$d/.stage";
     rmdir "$d/data";
     rmdir $d;
 }
@@ -97,7 +104,13 @@ if ($op eq "start") {
     die unless -d $base && -o $base && !-l $base;
     open my $guard,"<",$base or die;
     flock($guard,LOCK_EX) or die;
-    if (!$permanent) {
+    if ($permanent) {
+        for my $sub (names($base)) {
+            next unless $sub =~ /^\.fa-[A-Za-z0-9_]{8}$/;
+            my $d="$base/$sub";
+            abort_stage($d) if staged($d) && -M "$d/.stage" > 1 && (!-f "$d/.part" || -M "$d/.part" > 1);
+        }
+    } else {
         for my $sub (names($base)) {
             next unless $sub =~ /^\.fa-[A-Za-z0-9_]{8}$/;
             my $d="$base/$sub";
@@ -119,6 +132,9 @@ if ($op eq "start") {
     my @fields=split ' ',$df[-1];
     die if @fields<4 || $fields[3]*1024 < $size;
     $dir=tempdir(".fa-XXXXXXXX",DIR=>$base,CLEANUP=>0);
+    open my $marker,">","$dir/.stage" or die;
+    print $marker "herdr-file-actions-v2" or die;
+    close $marker or die;
     open my $file,">:raw","$dir/.part" or die;
     close $file or die;
     print "new\0$dir"; exit;
@@ -126,7 +142,7 @@ if ($op eq "start") {
 die unless $dir =~ m{^\Q$base\E/\.fa-[a-zA-Z0-9_]{8}$} && !-l $dir && -o $dir;
 my $part="$dir/.part";
 if ($op eq "abort") { abort_stage($dir); exit }
-die unless -f $part && !-l $part && !-e "$dir/.ready";
+die unless staged($dir) && -f $part && !-l $part && !-e "$dir/.ready";
 if ($op eq "chunk") {
     die unless -s $part == $n && $n % 1048576 == 0 && $want>0 && $want<=4194304;
     my $hc=(grep { m{^/} && -x "$_/hc" } split /:/,$ENV{PATH})[0] // "$ENV{HOME}/.local/bin";
@@ -139,6 +155,7 @@ if ($op eq "chunk") {
     die unless defined $r->{code} && $r->{code}==0 && !$r->{truncated} && !$r->{timed_out};
     my $chunk=decode_base64($r->{stdout});
     die unless length($chunk)==$want;
+    die unless staged($dir) && -f $part && !-l $part;
     open my $out,">>:raw",$part or die;
     print $out $chunk or die;
     close $out or die;
@@ -151,7 +168,7 @@ if ($permanent) {
     if ($leaf =~ /^(.+)(\.[^.]+)$/) { ($stem,$ext)=($1,$2) }
     for my $i (0..9999) {
         my $p=$i ? "$root/$stem ($i)$ext" : "$root/$leaf";
-        if (link $part,$p) { unlink $part; rmdir $dir; print $p; exit }
+        if (link $part,$p) { unlink $part; unlink "$dir/.stage"; rmdir $dir; print $p; exit }
         die unless $!{EEXIST};
     }
     die;
@@ -160,6 +177,7 @@ mkdir "$dir/data",0700 or die;
 my $p="$dir/data/$leaf";
 rename $part,$p or die;
 mark($dir,$digest,"none");
+unlink "$dir/.stage";
 print $p;
 `;
 
@@ -206,6 +224,10 @@ export async function fetchFile(file,source,permanent,ops) {
       if (state!=="new") throw new Error(failure);
       dir=value;
     }
+    // Closing a GPUI view cancels its pending promises, including finally.
+    // Register a separate close callback before any child receives bytes.
+    const owned=dir;
+    ops.stage?.(()=>invoke("abort",owned).catch(()=>{}));
     ops.progress(0);
     for (let offset=0;offset<size;offset+=CHUNK) {
       active();
@@ -226,6 +248,7 @@ export async function fetchFile(file,source,permanent,ops) {
     dir=null;
     return result;
   } finally {
+    ops.stage?.(null);
     if (dir) await invoke("abort",dir).catch(()=>{});
   }
 }
