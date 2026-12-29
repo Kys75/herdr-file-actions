@@ -46,7 +46,7 @@ The link handler receives the clicked target and source context. Selection mode 
 
 ## Development
 
-Start with the [project guide](docs/README.md). It links the [P0 requirements](docs/requirements.md), [v0.1.0 acceptance record](docs/acceptance-v0.1.0.md), [implementation notes](docs/development.md), [community research](docs/research.md) and [versioned references](docs/reference/README.md).
+Start with the [product requirements, revision 2](docs/requirements.md) for target behavior. The [project guide](docs/README.md) links the [v0.1.0 acceptance record](docs/acceptance-v0.1.0.md), [implementation notes](docs/development.md), [community research](docs/research.md) and [versioned references](docs/reference/README.md).
 
 Run **node --test tests/*.test.js** with Node 22 or later. Run **sh tests/check-views.sh** on a Mac with Herdr installed to exercise the checker with a test menu, chooser and Markdown viewer. Before rollout, follow [the manual checks](RECIPE.md). These include an actual click, both split directions, a remote copy comparison and restoring the previous layout.
 

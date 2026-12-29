@@ -28,7 +28,7 @@ The downloaded test document and the remote original both hashed to `7d89c4f3084
 
 ## Open acceptance work
 
-These gaps remain against the [P0 brief](requirements.md). A passing parser test or screenshot of a menu verifies only part of a workflow.
+These results use the [original P0 brief](https://github.com/Kys75/herdr-file-actions/blob/189464a561c170d36844602080287fe867210ab0/docs/requirements.md). The [revised PRD](requirements.md) changes the click gestures and adds acceptance criteria for future builds. A passing parser test or screenshot of a menu verifies only part of a workflow.
 
 | Area | Evidence still needed |
 |---|---|

@@ -1,61 +1,134 @@
-# Herdr file actions
+# Herdr File Actions — Product requirements
 
-Requirements for the macOS desktop app, 2026-12-28. This is a design brief. Existing terminals and layouts stay in place.
+**Revision 2 · 2026-12-29 · Target behavior for macOS**
 
-## P0 — What a click should do
+[Using v0.1.0](../README.md#use) · [What has been verified](acceptance-v0.1.0.md) · [Previous brief](https://github.com/Kys75/herdr-file-actions/blob/189464a561c170d36844602080287fe867210ab0/docs/requirements.md)
 
-Use English for all new menu items, tooltips, errors and progress messages. Match Herdr's appearance and keyboard conventions. Show filenames in their original language.
+A developer receives a report in a terminal conversation. They want to read it next to the answer, open it in the Mac's default application, or paste the file into a chat with a colleague. They should be able to do all three from the same file reference, even when the agent runs on another machine.
 
-| Target | Expected behavior |
-|---|---|
-| File in a conversation or the Files panel | Right-click shows only file actions. Hide the terminal controls and their icons. |
-| Empty terminal area | Keep Herdr's normal right-click menu, including its icons and terminal splits. |
-| Folder | Open the folder in Finder. Reveal in Finder selects the folder in its parent. |
-| Recognized file link | Support Command-click as a direct entry point to file actions. |
+**Act only on the file the user meant.** Suppose an agent writes `现有资料.rar，` and a remote project contains two archives with that name. The menu must let the user compare the full paths and modification times on the source machine. Choosing **Reveal in Finder** should select a local copy of the chosen archive. The original stays remote, neither archive is extracted, and the conversation remains usable.
+
+> **Change from v0.1.0.** The installed preview opens a menu on Command-click. The target behavior is direct **Open** on Command-click and a file-only menu on right-click. Many bare names still require the selection command in v0.1.0. The requirements below describe the intended experience.
+
+## Scope and priorities
+
+- **P0** marks the core interactions and correctness requirements. A keyboard workaround cannot satisfy a missing P0 mouse interaction.
+- **Required** marks additional confirmed behavior. Its release order is open. Both P0 and Required items need acceptance evidence before the complete product can be called finished.
+- **Preferred**, **Optional** and **Later** are explicitly identified below. They do not change what counts as a pass for the required behavior.
+
+### Users and boundaries
+
+| ID | Priority | Product contract |
+|---|---|---|
+| FA-001 | P0 | Ship an independent, installable community mod for Herdr App. Start with macOS desktops. Support local terminals and compatible macOS and Linux machines reached through Herdr Core, without embedding host names or credentials. Windows desktop support comes later. |
+| FA-002 | P0 | Support real Codex, Claude Code, Antigravity and interactive shell output. Use the machine and working directory of the originating pane, including when another pane has focus. |
+| FA-003 | P0 | Use Herdr's public APIs first. Where the host lacks exact targeting, allow a small, separately maintained desktop client patch. Confine it to missing host capabilities. Keep file rules, menus, transfers and previews in the mod. Preserve a working stock-client path and disclose any missing gestures. |
+
+## Interaction
+
+| ID | Priority | Gesture and expected result |
+|---|---|---|
+| FA-004 | P0 | **Hover** over a recognized file reference to underline its full span and show a pointing hand. Use local display information. Moving the pointer must not initiate network requests, directory scans or downloads. A highlight marks a candidate. Verify it when the user clicks. |
+| FA-005 | P0 | **Left-click and drag** retain normal terminal behavior, including text selection. **Command-click** a file invokes **Open** directly, subject to ambiguity, safety and transfer confirmation. Web links retain their existing behavior. |
+| FA-006 | P0 | **Right-click a file** to show only relevant file actions. Suppress terminal controls and their icons. **Right-click whitespace** to see the unchanged Herdr menu, including its original icons and terminal split actions. A nearby filename or earlier selection cannot turn a blank click into a file action. |
+| FA-007 | P0 | Use the same English action labels in conversations, **Files** and **Conversation Files**. Keep filenames in their original language. Preserve the Files Transfer panel's upload, paste, drop and download workflows. Right-clicking a panel row targets that row. Retain the panel's own empty-area actions, including Paste here. |
 
 ### File menu
 
-| Label | Action |
-|---|---|
-| Open | Use the system default app for the file. Never hard-code an editor or change system associations. |
-| Reveal in Finder | Select the file in Finder so it can be dragged into another app or shared. |
-| Preview in Herdr | Show a supported file inside Herdr. Keep the conversation intact. |
-| Split Right | Open an independent file preview to the right of the source pane. |
-| Split Down | Open an independent file preview below the source pane. |
-| Copy Path | Copy the original path on the source machine. |
-| Download | Save a remote file to Downloads. Keep the existing Files Transfer upload and download actions. |
+Offer these eight actions when applicable. The table gives the proposed menu order. Hide unavailable preview and split actions. Keep existing Files panel management actions accessible without mixing terminal controls into file menus.
 
-Splits show the file itself. Opening and closing them must preserve the source conversation, draft and running process. Allow multiple previews to coexist. For an unsupported format, disable preview and preview splits, and keep Open and Reveal in Finder available. Opening an archive must be an explicit choice. Selecting or revealing it must never extract it.
+| ID | Priority | Label | Local file | Remote file |
+|---|---|---|---|---|
+| FA-008 | P0 | **Open** | Launch the system default app. | Obtain a current local copy, then use the same default app. |
+| FA-009 | P0 | **Reveal in Finder** | Select the original in its parent folder. | Select a current cached copy in Finder and identify it as a local copy. |
+| FA-010 | P0 | **Preview in Herdr** | Open the read-only preview described below. | Show content from the source machine in the same viewer. |
+| FA-011 | P0 | **Split Right** | Create a viewer to the right of the source pane. | Same placement, using the remote source. |
+| FA-012 | P0 | **Split Down** | Create a viewer below the source pane. | Same placement, using the remote source. |
+| FA-013 | P0 | **Copy Path** | Copy the absolute path as text. | Copy the absolute source path, even after a local copy exists. |
+| FA-014 | Required | **Copy File** | Put a file reference on the Mac clipboard for pasting into Finder or a compatible chat app. | Fetch a current copy first. Keep it available through paste. |
+| FA-015 | P0 | **Download** | Hidden. | Save a persistent copy under Downloads. Preserve existing files on name collisions. |
 
-## P0 — Path recognition and compatibility
+**Open** follows the user's associations without choosing an editor or changing system settings. Selecting, revealing or copying an archive must never extract it. Only an explicit Open gesture may hand it to the default app.
 
-1. Resolve targets against the clicked pane's machine and working directory. Support local MacBook and remote terminals on Mac mini, Linux compute hosts and Linux cloud servers, including Codex, Claude Code and Antigravity output.
-2. Prefer a verified hyperlink destination over its display label. Support absolute, relative and home-relative paths, bare filenames, file URLs, Markdown destinations, OSC 8 links and line or column suffixes.
-3. Preserve Unicode, spaces, parentheses, internal punctuation and wrapped lines. Check for a literal filename before trimming adjacent prose punctuation or a location suffix. Use terminal cell widths for wide characters.
-4. Try the working directory first. Limit fallback lookup to the relevant project. When multiple matches remain, show the source machine and candidate paths in a chooser. A missing file should produce a clear message. Never guess another machine or a similarly named file.
-5. Recheck the clicked target when output updates. Changes elsewhere on screen must not invalidate an unchanged target. If the target itself changes, ask for a fresh click.
-6. For a remote file, retrieve only the selected item to a machine-specific local copy before external opening or revealing. Indicate that it is a copy, refresh stale copies and never sync edits back automatically. A remote folder needs a remote browser or an explicit download action. Avoid automatic folder downloads.
+**FA-016 · P0 — Folders.** Open local folders in Finder. Reveal selects a local folder in its parent. Open a remote folder in the Files panel on its source machine. Never download a folder merely to browse it. Keep explicit folder transfers available through Files Transfer.
 
-## Acceptance examples
+## Recognizing the right target
 
-| Input or action | Pass condition |
-|---|---|
-| `现有资料.rar,` or `现有资料.rar，` in an answer | Resolve `现有资料.rar` when the comma is punctuation. Reveal selects the archive. Open follows macOS associations. Test both an embedded link and plain text. |
-| `./报告/实验数据 (1).pdf` across a line break | Select the full path with its space and parentheses from either visible line. |
-| `报告：第一阶段.md` beside a Chinese list separator | Preserve the internal colon. Do not absorb adjacent prose. |
-| `src/main.py:42:7` | Resolve the file. Internal preview may jump to the line. External Open still uses the default app. |
-| Right-click a Markdown link, then choose Split Right and Split Down | Each preview renders Markdown in the requested position. The original chat stays usable. |
-| Right-click whitespace on a screen full of file paths | Show the original terminal menu. A nearby file never changes this result. |
-| Same basename in two subfolders, or on two machines | Stay on the source machine. Ask which file to use if the path is ambiguous. |
+| ID | Priority | Rule |
+|---|---|---|
+| FA-017 | P0 | Prefer an explicit link destination supplied by the host, then a recognized file path. Resolve on the source machine. Styling alone never establishes file identity. A caption with no recoverable destination stays unresolved unless the visible text is itself an unambiguous path. |
+| FA-018 | P0 | For ordinary paths, try the literal name first. Resolve relative paths from the source working directory and `~/` from the source user's home. If a bare name is absent from the working directory, search the current project recursively. Never silently expand to the entire machine. If the project root is unknown, ask for a full path. |
+| FA-019 | P0 | When multiple candidates remain, show the source machine, complete paths and last-modified times, newest first. The user must choose. Sorting never authorizes opening the newest file. Cancel leaves the original pane untouched. |
+| FA-020 | P0 | Unrelated output may refresh while a menu is open. Recheck the original target before acting. If its text, destination, source context or file identity changed, stop and ask for a fresh selection. If only another row changed, proceed. |
+| FA-021 | P0 | Support all path cases below. When reconstruction is ambiguous, offer verified candidates or explain how to supply the full path. Do not open a partial guess. |
 
-## Implementation boundaries
+### Path acceptance cases for FA-021
 
-Herdr App 0.1.21 exposes `link_handlers` for recognized Command-clicks and `pane.split` with a viewer mod, `props` and a direction. A file tree row already knows its target. The terminal's `terminal_menu` receives the pane and terminal identifiers. It lacks the clicked cell, word and link. The native text detector also skips plain bare filenames.
+| Case | Input or condition | Pass condition |
+|---|---|---|
+| A–C | Unicode, spaces and parentheses in `实验数据 (1).pdf` | Preserve the exact filename, including the space before the parenthesis. |
+| D | `现有资料.rar，`, `现有资料.rar,`, `报告：第一阶段.md、` | Preserve the internal colon. Prefer a literal match including punctuation if it exists. Otherwise strip only adjacent punctuation. |
+| E | Absolute, relative and home-relative references on two machines | Resolve against the originating machine, even if the same path exists locally. |
+| F | A soft wrap falls immediately after the space in `./报告/实验数据 (1).pdf` | Clicking either line identifies the full file. A sibling named `实验数据(1).pdf` cannot win. |
+| G–H | Agent-inserted hard breaks and Markdown table cells | Reassemble a verified continuation without joining a neighboring cell or unrelated prose. Test clicks on both fragments and a deliberately ambiguous case. |
+| I | Markdown or OSC 8 link with a visible title different from the file name | Use the destination. A trailing sentence comma after the closing parenthesis must not hide the link. |
+| J | `[Report](./设计%20草稿.md)` and a percent-encoded file URL | Decode the URI destination once. Preserve literal percent sequences in ordinary filenames. |
+| K | `src/main.py:42:7` and `src/main.py#L42` | Try a literal filename before removing a suffix. No specific editor or line-jump behavior is required. |
+| L | A filename surrounded by Markdown backticks | Exclude the formatting marks and keep punctuation inside the filename. |
 
-First verify whether the host can expose a clicked cell or link target for a context menu. If needed, propose a small change to Herdr App for that information, including a reliable empty-area result. An interim picker for selected text or recognized links does not satisfy the precise right-click requirement. Keep the original layout and the Files Transfer panel available for rollback.
+## Reading and comparing files
 
-### References
+**FA-022 · P0 — Read-only preview.** Use existing Herdr and operating-system capabilities. Introduce no new document parser or rendering engine. Preserve access to Open and Reveal for unsupported documents when safe.
 
-- [Herdr desktop mod guide](reference/herdr-app-0.1.21/mod-guide.md) and [API types](reference/herdr-app-0.1.21/herdr.d.ts)
-- [Previous TUI mouse patch](reference/tui-v0.3.7/patches/herdr-0.9.5/desktop-client.patch), [file actions](reference/tui-v0.3.7/plugins/local-files/file_actions.py) and [tests](reference/tui-v0.3.7/tests/test_file_actions.py)
-- [Herdr Open Path](https://github.com/kazimshah39/herdr-open-path) and [Path Menu](https://github.com/Lakris2407/herdr-mods/tree/main/path-menu)
+| Content | In Herdr | Outside Herdr |
+|---|---|---|
+| Markdown | Render formatted Markdown. | Use the system default. |
+| Source code and plain text | Read-only text or code view. CSV and HTML may remain plain source. | Use the system default. |
+| Common images | Preferred. Reuse available image support for previews and splits. | Use the system default if preview is unavailable. |
+| SVG and tabular views | Optional when existing components suffice. | Use the system default. |
+| PDF, office documents, video and other unsupported formats | No dedicated viewer required. | Use Open or Reveal. |
+
+**FA-023 · Required — Reuse and compare.** On the first Preview in Herdr request, create a dedicated Herdr tab. Reuse an existing preview area on subsequent requests within the same conversation. Group files in a tab strip inside the viewer so the user can switch between two images or documents without splitting again. Focus the existing file when reopened. An explicit Split Right or Split Down always creates a new preview pane. Closing a file leaves its siblings open. Opening or closing previews must preserve the source terminal, its running task and unsent draft.
+
+**FA-024 · Required — Keep a preview current.** Automatically refresh changed files, coalesce bursts of writes and retain the scroll position where possible. Prioritize visible previews. Recheck a hidden preview when it becomes visible. Limit monitoring to open files. If the remote machine disconnects or a file disappears, identify the stale view and offer a retry. Never silently substitute another file.
+
+## Remote work and sharing
+
+**FA-025 · P0 — Keep data on the right machine.** Work with any compatible Herdr Core machine through its existing connection. Verify the machine and path for every action. Fetch only the chosen file. Use a cache for temporary copies, keyed by machine and source path. Check freshness before reuse. Opening, revealing or copying a file must not silently create a permanent download. A change to a local copy never writes back to the source.
+
+**FA-026 · Required — Large transfers.** Fetch small files on demand. Before a large transfer, show the source, file size and proposed destination and request confirmation. Declining leaves the destination untouched. Show progress during transfer. On failure, keep partial files out of the success path and offer a retry. Preserve earlier downloads and copies still in use. An explicit Download must survive cache cleanup. Existing transfer tools remain available.
+
+**FA-027 · P0 — Fail safely.** Treat path text as data. Never run a script or command merely because it appears in a conversation. Missing or unreadable targets, blocked launches and connection failures must give actionable English feedback. Keep the original conversation usable. No third-party file or transcript upload, credential collection or automatic changes to agent prompts.
+
+## Conversation Files
+
+**FA-028 · Required — Find deliverables again.** Add **Conversation Files** beside **Files** and **Changes** in the right panel. Files browses a directory, Changes shows repository changes, and Conversation Files lists file references from the active conversation.
+
+- Collect explicit file links, verified paths and files the user opened from that conversation. Distinguish a mention from a confirmed output when that distinction is known. No full-history parser or guaranteed backfill.
+- Group repeated references to the same machine and full path into one entry. Keep same-named files on different machines or in different folders separate. Switch lists with the conversation.
+- Show recent items first. Support filename search and file-type filtering. Reuse the file menu, preview, copy and remote download behavior. Revalidate a row before acting.
+- If conversation identity is unavailable, make the scope clear and avoid mixing unrelated conversations. The exact fallback is an open design decision.
+
+## Compatibility and acceptance
+
+**FA-029 · P0 — Coexistence.** Keep the original layout available for rollback. Preserve active sessions, key bindings, terminal selection and existing Files Transfer operations. Match Herdr's interface and keyboard conventions. New controls, errors, progress messages and tooltips use English. Preserve the user's filenames verbatim.
+
+**FA-030 · Required — Evidence for completion.** Every feature needs automated checks and live validation on every applicable target device and agent. Record the host and mod versions, source environment, gesture, expected outcome, actual result and evidence. Report untested combinations, blocked cases and partial support explicitly. A passing checker proves loadability only. Keep private paths and conversation contents out of public evidence.
+
+| Check | Requirements | What to verify in a live session |
+|---|---|---|
+| AC-01 | FA-004–FA-007, FA-029 | On stock and enhanced hosts, record which gestures work. Verify hover highlights the path without remote I/O. Right-click a file and then whitespace with a selection still present. Confirm the correct menus, normal left-drag behavior and direct Command-click. |
+| AC-02 | FA-008–FA-009, FA-016 | Open a document with its configured application. Reveal an archive without extracting it. Repeat Open and Reveal on a remote copy. Browse local and remote folders in Finder and Files respectively. |
+| AC-03 | FA-010–FA-012, FA-022–FA-024 | Open two files in one preview area, switch and reopen them, then split right and down. Modify a visible file. Confirm updates, scroll retention and the original draft and running process. |
+| AC-04 | FA-013–FA-015, FA-025–FA-026 | Paste a copied path into a text field and a copied file into Finder and a compatible chat draft. Compare the bytes. Confirm a cache refresh leaves the source and explicit downloads intact. Test duplicate downloads, declined transfers, progress and interruption. Never send a test message. |
+| AC-05 | FA-017–FA-021, FA-027 | Exercise path cases A–L, two same-named candidates sorted by time, cancellation, unrelated redraws, a changed target and an unavailable machine. A wrong-file action fails the check. |
+| AC-06 | FA-007, FA-028–FA-029 | Switch conversations, filter and reopen items, and check that lists remain separate. Repeat Files upload and download. Switch back to the original layout and confirm existing terminals still run. |
+| AC-07 | FA-001–FA-003, FA-030 | Run the applicable checks on a local Mac, a remote Mac, a Linux compute host and a Linux cloud server. Include real Codex, Claude Code, Antigravity and shell output where supported. Identify the reason for each inapplicable case. |
+
+## Scope limits and decisions still open
+
+**Excluded from this scope.** Quick Look, Open With, Copy File Name, an in-app editor, automatic remote write-back, mounting remote filesystems, automatic folder downloads, dedicated Office or Mermaid engines, and reconstruction of hidden links by parsing complete chat histories. **Copy File** remains required. **Later** work includes the Windows desktop client.
+
+**Parameters to settle with prototypes.** Define the project root and traversal budget when the host has no project metadata, the host patch interface and supported builds, the preview area to reuse when several exist, remote refresh timing, large-file threshold and transport, cache retention and clipboard lifetime, and the conversation identifier across reconnects. Test these choices before declaring their dependent checks complete.
+
+The [v0.1.0 implementation](development.md) has a 1 MiB text preview limit and an 8 MiB remote-copy limit. These describe the preview only. See the [host guide](reference/herdr-app-0.1.21/mod-guide.md#terminal-link-handlers), [API types](reference/herdr-app-0.1.21/herdr.d.ts) and [community research](research.md) for constraints and prior approaches.
