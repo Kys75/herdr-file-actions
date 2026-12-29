@@ -10,6 +10,10 @@ In **v0.1.0**, Command-click a recognized path to open the menu. For a bare file
 |---|---|
 | How do I use, install or roll back the preview? | [User guide](../README.md) |
 | What should happen on a file, a folder and empty space? | [Product requirements, revision 2](requirements.md) and [acceptance matrix](requirements.md#compatibility-and-acceptance) |
+| Where should I implement a change? | [Architecture, data contracts and request lifetime](architecture.md) |
+| How do I implement a particular requirement? | [FA-001 through FA-030](technical-design.md) or [look up an ID and its checks](verification.md#traceability-matrix) |
+| How can an enhanced client distinguish a right-click on a file from whitespace? | [Host extension proposal and prototype checks](host-integration.md) |
+| What still needs to be measured on real machines? | [Baseline probes](verification.md#baseline-probes), [live runs](verification.md#live-runs) and [prototype decisions](verification.md#prototype-decisions) |
 | What does the released code actually do? | [Implementation and host constraints](development.md) |
 | What was tested on macOS and over SSH? | [v0.1.0 acceptance record and gaps](acceptance-v0.1.0.md) |
 | How can I repeat the checks? | [Manual checks](../RECIPE.md#manual-acceptance-checks), [automated tests](../tests/) |
@@ -30,4 +34,4 @@ The stages below are a proposal for sequencing work. No dates or version assignm
 | 0.5 | Repeat the compatibility checks across local and remote machines and multiple agent interfaces. |
 | 1.0 | Review the evidence for all required behavior and outstanding limitations before a stable release and community submission. |
 
-The first technical investigation is how to expose an exact right-click target and an explicit empty-area result. A small host patch is acceptable for missing capabilities. See [what the current API supplies](development.md#right-click).
+The [pointer prototype](host-integration.md#prototype-checks) and the [path regression cases](verification.md#baseline-probes) can proceed independently. The [current API](development.md#right-click) cannot identify the right-clicked word in a stock terminal menu.

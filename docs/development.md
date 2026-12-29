@@ -1,5 +1,7 @@
 # How the desktop preview works
 
+For the proposed revision 2 implementation, see the [architecture](architecture.md) and [feature design](technical-design.md). This page describes the released preview.
+
 This guide covers the [v0.1.0 source](https://github.com/Kys75/herdr-file-actions/tree/v0.1.0/mods/file-actions) and Herdr App 0.1.21. The active package is [mods/file-actions](../mods/file-actions/). The files in [reference](reference/) document other software and carry their own licenses.
 
 ## Code map

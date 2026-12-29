@@ -46,7 +46,9 @@ The link handler receives the clicked target and source context. Selection mode 
 
 ## Development
 
-Start with the [product requirements, revision 2](docs/requirements.md) for target behavior. The [project guide](docs/README.md) links the [v0.1.0 acceptance record](docs/acceptance-v0.1.0.md), [implementation notes](docs/development.md), [community research](docs/research.md) and [versioned references](docs/reference/README.md).
+Start with the [product requirements, revision 2](docs/requirements.md). The [architecture](docs/architecture.md) explains component boundaries. The [verification matrix](docs/verification.md#traceability-matrix) links each requirement to its [technical design](docs/technical-design.md) and expected evidence. For precise right-click support, see the [desktop extension proposal](docs/host-integration.md).
+
+For the released preview use the [v0.1.0 implementation notes](docs/development.md) and [acceptance record](docs/acceptance-v0.1.0.md). The [project guide](docs/README.md) also covers community research and versioned references.
 
 Run **node --test tests/*.test.js** with Node 22 or later. Run **sh tests/check-views.sh** on a Mac with Herdr installed to exercise the checker with a test menu, chooser and Markdown viewer. Before rollout, follow [the manual checks](RECIPE.md). These include an actual click, both split directions, a remote copy comparison and restoring the previous layout.
 
