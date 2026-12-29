@@ -125,3 +125,21 @@ test("home expansion and bare search use the source Core when the app has a diff
   host.hc=async()=>{throw Error("private diagnostic");};
   await assert.rejects(sourceExec(host,null,"/bin/sh",[]),/Check access/);
 });
+
+test("selection honors visible OSC 8 and stops when its destination changes under the same label",()=>{
+  const {host}=setup();
+  let links=[["file:///project/other.md",0,0,7]];
+  host.terminalVisibleLinks=()=>({from:0,links});
+  const req=selectionRequest(host);
+  assert.equal(req.link.raw,"file:///project/other.md");
+  assert.equal(req.link.explicit,true);
+  assertContext(host,req.source);
+  links=[["file:///project/moved.md",0,0,7]];
+  assert.throws(()=>assertContext(host,req.source),/changed/);
+  links=[["file:///a",0,0,3],["file:///b",0,3,7]];
+  assert.throws(()=>selectionRequest(host),/one/);
+  links=[["file:///a",0,2,7]];
+  assert.throws(()=>selectionRequest(host),/one/);
+  links=[["https://example.org",0,0,7]];
+  assert.throws(()=>selectionRequest(host),/file link/);
+});

@@ -135,7 +135,10 @@ export default class FileActions extends View {
         cx.notify();
       }),
       progress:done=>{ this.busy="Transferring "+done+" of "+file.size+" bytes"; cx.notify(); },
-      pin:(path,count)=>copyLease(ops,path,count),
+      pin:async (path,count)=>{
+        await copyLease(ops,path,count);
+        if (count===null) this.check();
+      },
       fetch:async (target,permanent)=>{
         const result=await fetchFile(target,source,permanent,ops);
         if (!result) { this.cancelled=true; return null; }

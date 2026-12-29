@@ -25,13 +25,34 @@ function selectionText(host,terminal,range) {
   return selectedText(view.rows,range);
 }
 
+function selectedDestination(host,terminal,range) {
+  const view=host.terminalVisibleLinks?.(terminal);
+  if (!view?.links?.length) return null;
+  let {start:a,end:b}=range;
+  if (a.row>b.row || (a.row===b.row && a.col>b.col)) [a,b]=[b,a];
+  const hits=view.links.filter(([,row,x,end])=>{
+    const y=view.from+row;
+    return y>=a.row && y<=b.row && (y!==a.row || end>a.col) && (y!==b.row || x<=b.col);
+  });
+  if (!hits.length) return null;
+  const uri=hits[0][0];
+  if (hits.some(([raw])=>raw!==uri) || hits.length!==b.row-a.row+1 ||
+      hits[0][2]>a.col || hits.at(-1)[3]<=b.col)
+    throw new Error("Select one complete file link.");
+  if (/^[a-z][a-z\d+.-]*:/i.test(uri) && !/^file:/i.test(uri))
+    throw new Error("Select a file link on this machine.");
+  return uri;
+}
+
 export function selectionRequest(host) {
   const f=host.focused();
   if (!f?.selection || !f.terminal) throw new Error("Select a file path in a terminal first.");
   const machine=host.spaces().find(s=>s.id===f.space)?.machine;
   const raw=selectionText(host,f.terminal,f.selection);
   const source=capture(host,{...f,machine});
-  return {link:{raw},source:{...source,selection:{range:f.selection,raw}}};
+  const destination=selectedDestination(host,f.terminal,f.selection);
+  const link=destination ? {raw:destination,explicit:true} : {raw};
+  return {link,source:{...source,selection:{range:f.selection,raw,destination}}};
 }
 
 export function capture(host,input,pointer) {
@@ -55,7 +76,8 @@ export function assertContext(host,source) {
     if (!p || p.tab!==tab || p.terminal!==terminal || (p.cwd ?? null)!==cwd) invalid();
   }
   if (anchor && (typeof host.pointerAnchor!=="function" || !host.pointerAnchor(anchor))) invalid();
-  if (selection && selectionText(host,terminal,selection.range)!==selection.raw) invalid();
+  if (selection && (selectionText(host,terminal,selection.range)!==selection.raw ||
+      selectedDestination(host,terminal,selection.range)!==selection.destination)) invalid();
 }
 
 async function identity(host,route) {

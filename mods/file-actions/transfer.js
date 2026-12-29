@@ -91,9 +91,9 @@ if ($op eq "sweep") {
 }
 if ($op eq "lease") {
     die unless $dir =~ m{^\Q$root\E/[a-f0-9]{64}/\.fa-[a-zA-Z0-9_]{8}$} && $n =~ /^(?:unknown|[0-9]+)$/;
-    my ($sha)=receipt($dir);
+    my ($sha,$existing)=receipt($dir);
     die unless $sha;
-    mark($dir,$sha,$n);
+    mark($dir,$sha,$n) unless $existing eq "unknown";
     exit;
 }
 die unless defined $leaf && $leaf ne "." && $leaf ne ".." && $digest =~ /^[0-9a-f]{64}$/;

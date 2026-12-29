@@ -31,6 +31,8 @@ export function candidates(raw,explicit=false) {
     } else {
       out.push(path);
       path=bare;
+      // Agent drafts commonly prefix completed file references with @.
+      if (path.startsWith("@") && !path.slice(1).includes("@")) path=path.slice(1);
       if (path.length>2 && ['""',"''","“”","「」","()","（）","<>"].includes(path[0]+path.at(-1)))
         path=path.slice(1,-1);
     }

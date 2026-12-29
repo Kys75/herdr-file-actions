@@ -82,3 +82,11 @@ test("stale results and blocked launches produce no side effects or second launc
   await assert.rejects(dispatch("open",file,remote,{...ops,verify:async()=>{if(n++)throw Error("changed");}}),/changed/);
   assert.deepEqual(log,[["fetch",false]]);
 });
+
+test("cache cleanup cannot evict a remote copy still held by an external app or Finder",async ()=>{
+  for(const action of ["open","reveal"]) {
+    const {log,ops}=effects();
+    await dispatch(action,file,remote,ops);
+    assert.ok(log.some(([name,path,owner])=>name==="pin" && path==="/copy/data.md" && owner===null));
+  }
+});

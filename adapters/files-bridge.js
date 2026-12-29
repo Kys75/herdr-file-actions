@@ -46,6 +46,10 @@ export class FilesBridge {
 
   async source() {
     const f=host.focused();
+    if (this.navigation && this.navigation.context===this.location().context) {
+      assertContext(host,this.navigation.source);
+      return this.navigation.source;
+    }
     const machine=host.spaces().find(s=>s.active && s.id===f?.space)?.machine;
     if (f?.terminal) return capture(host,{...f,machine});
     const view=(await state()).viewers.find(v=>v.pane===f?.pane && v.tab===f.tab);
@@ -91,7 +95,11 @@ export class FilesBridge {
       try {
         const nav=(await state()).navigation;
         if (!nav || nav.id!==request || Date.now()-nav.at>=10000) return;
-        const source=await bindOrigin(host,await this.source());
+        // The user may have clicked an unfocused pane in the active tab.
+        const current=await this.source();
+        if (current.space!==nav.source.space || current.tab!==nav.source.tab || current.machine!==nav.source.machine)
+          throw new Error(changed);
+        const source=await bindOrigin(host,nav.source);
         const path=navigateTarget(nav,source,Date.now());
         if (!path) throw new Error(changed);
         await verify(nav.folder,source);
@@ -99,7 +107,7 @@ export class FilesBridge {
         await state(s=>{ if (s.navigation?.id===request) delete s.navigation; });
         if (host.shared(navigationKey)!==request) return;
         host.setShared(navigationKey,null);
-        this.navigation={context:this.location().context,path};
+        this.navigation={context:this.location().context,path,source};
         this.invalidate();
         p.refresh(cx);
         cx.notify();

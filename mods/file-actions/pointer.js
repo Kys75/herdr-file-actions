@@ -144,20 +144,22 @@ function tokens({text,map}) {
       if (text[i]===")") parens--;
       if (!parens && /[\s，、；。！？]/.test(text[i])) break;
     }
-    let base=text.slice(start,i);
-    if (external(base) || base.includes("@")) continue;
-    // Allow spaces in a rooted name and before a parenthesized suffix.
-    while (!extension.test(base.replace(trailing,"")) && text[i]===" ") {
-      const rest=text.slice(i);
-      const next=rest.match(/^ (?:\([^()\n]*\)(?:\.[\p{L}\d_]+)?|[^\s，。；、！？]+)/u)?.[0];
-      if (next && !/^(?:\.{0,2}|~)\//.test(next.slice(1)) && (next[1]==="(" || rooted.test(base) || /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u.test(base))) {
-        if (extension.test((base+next).replace(trailing,"")) || next.includes("/")) {
-          i+=next.length;
-          base+=next;
-          continue;
-        }
+    const base=text.slice(start,i);
+    const word=base.replace(/^@/,"");
+    if (external(word) || word.includes("@")) continue;
+    // Look ahead through single spaces to a complete filename. Do not
+    // consume any prefix unless a full extension is reached in this cell.
+    if (!extension.test(base.replace(trailing,"")) && !trailing.test(base)) {
+      let cursor=i;
+      const rootedName=rooted.test(word);
+      while (text[cursor]===" " && cursor-start<4096) {
+        const next=text.slice(cursor).match(/^ (?:\([^()\n]*\)(?:\.[\p{L}\d_]+)?|[^\s，。；、！？]+)/u)?.[0];
+        if (!next || /^(?:\.{0,2}|~)\//.test(next.slice(1)) || external(next.slice(1)) || next.includes("@")) break;
+        if (!rootedName && next[1]!=="(" && !/[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u.test(base)) break;
+        cursor+=next.length;
+        if (extension.test(text.slice(start,cursor).replace(trailing,""))) { i=cursor; break; }
+        if (!rootedName || trailing.test(next)) break;
       }
-      break;
     }
     while (i<text.length && /[，。；、！？]/.test(text[i])) i++;
     let raw=text.slice(start,i).replace(/\\\|/g,"|"), end=i;
@@ -166,7 +168,7 @@ function tokens({text,map}) {
     if (raw.startsWith("(") && text[end-1]===")") {
       first++; end--; raw=text.slice(first,end);
     }
-    if (plausible(raw.replace(trailing,""))) add(first,end,raw);
+    if (plausible(raw.replace(/^@/,"").replace(trailing,""))) add(first,end,raw);
   }
   return out;
 }
@@ -186,6 +188,11 @@ function collect(rows,columns,limit,focus) {
         const tight=isTable ? left.edge-left.offset-left.text.length<=1 : lines[j-1].full;
         if ((!tight && !name.endsWith("/")) || !rooted.test(name) || extension.test(name.replace(trailing,"")) ||
             external(name) || rooted.test(right.text) || /\s/.test(right.text) || /[`"'<>]/.test(name)) break;
+        if (!isTable && tight) {
+          const line=lines[j-1];
+          name+=line.text.slice(left.offset+left.text.length);
+          parts[parts.length-1]={...left,map:line.map.slice(left.offset)};
+        }
         name+=right.text;
         parts.push(right);
         left=right;

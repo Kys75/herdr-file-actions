@@ -116,3 +116,28 @@ test("file pickers bind a displayed name to its own directory or matching absolu
   assert.equal(at("› two.txt",5).raw,"two.txt");
   assert.equal(at("❯ + two.txt",6).raw,"two.txt");
 });
+
+test("completed agent file mentions stay selectable and distinct from email addresses",()=>{
+  const label="❯ @two.txt";
+  for(const col of [3,5,8]) assert.equal(at(label,col)?.raw,"@two.txt");
+  assert.deepEqual(candidates("@two.txt"),["@two.txt","two.txt"]);
+  assert.deepEqual(candidates("@./src/main.py:12"),["@./src/main.py:12","./src/main.py:12","./src/main.py"]);
+  for (const label of ["name@example.org","@person","@@double.md","https://example.net/@two.txt"])
+    assert.equal(at(label,4),null);
+});
+
+test("a rooted filename with several words has no clickable partial sibling",()=>{
+  const path="./Quarterly report final (1).pdf";
+  for (let i=0;i<path.length;i++) assert.equal(at(path,i)?.raw,path);
+  assert.equal(at("./folder  other.md",9),null);
+  assert.equal(at("see ./a.txt and ./b.md",18).raw,"./b.md");
+  assert.equal(at("see ./file.md, then ./other.txt",15),null);
+});
+
+test("hard break at a real space retains it when the no-space sibling also exists",()=>{
+  const rows=[row("./报告/实验数据 "),row("  (1).pdf")];
+  for(const [y,x] of [[0,6],[0,15],[1,3]]) {
+    const h=hit(rows,y,x,{columns:16});
+    assert.equal(h?.raw,"./报告/实验数据 (1).pdf");
+  }
+});

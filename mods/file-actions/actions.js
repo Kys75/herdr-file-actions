@@ -43,6 +43,8 @@ export async function dispatch(action,file,source,ops) {
     target=await ops.fetch(file,action==="download");
     if (action==="download" || !target) return;
     await ops.verify();
+    // Finder and Launch Services provide no reliable end-of-use signal.
+    if (action==="open" || action==="reveal") await ops.pin(target,null);
   }
   if (action==="copyFile") {
     const count=Number(await ops.exec("/usr/bin/osascript",["-l","JavaScript","-e",COPY_FILE,target],"Could not copy the file."));

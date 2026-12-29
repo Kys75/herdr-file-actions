@@ -162,3 +162,15 @@ test("a cancelled owner does not publish its late result",async t=>{
   await assert.rejects(get(true,{active:()=>!cancelled,progress:n=>{if(n===1024) cancelled=true;}}),/cancel/i);
   assert.deepEqual(readdirSync(ops.downloads),[]);
 });
+
+test("an uncertain external lease survives later clipboard changes",async t=>{
+  const {get,ops}=setup(t,170);
+  const a=await get();
+  await copyLease(ops,a,null);
+  await copyLease(ops,a,83);
+  await sweep(ops,84);
+  const old=new Date(2000,0,1);
+  utimesSync(join(a,"../..",".ready"),old,old);
+  await sweep(ops,85);
+  assert.ok(existsSync(a));
+});
