@@ -1,0 +1,30 @@
+{
+  "upstream": "https://github.com/herdrdev/herdr",
+  "base_commit": "2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01",
+  "version": "0.9.5",
+  "scope": "macOS display client; local and saved macOS/Linux SSH endpoints; original 0.9.5 servers unchanged",
+  "patch_sha256": "9f9b6acaca7cc8df3a9bca7b66d610bb025e918dd2c16969f6b128714f66caed",
+  "modified_paths": [
+    "src/client/clipboard_images.rs",
+    "src/client/file_jobs.rs",
+    "src/client/local_file_actions.rs",
+    "src/client/mod.rs",
+    "src/client/shell.rs",
+    "src/client/shell/config.rs",
+    "src/client/shell/context_menu.rs",
+    "src/client/shell/input.rs",
+    "src/client/shell/link_hover.rs",
+    "src/client/shell/local_files.rs",
+    "src/client/shell/mouse.rs",
+    "src/client/shell/state.rs",
+    "src/client/shell/tests/endpoint_requests.rs",
+    "src/client/shell/tests/endpoints.rs",
+    "src/client/shell/tests/input_conformance.rs",
+    "src/client/shell/tests/local_files.rs",
+    "src/client/shell/tests/mod.rs",
+    "src/client/shell/tests/mouse_selection.rs",
+    "src/client/shell/tests/popup_focus_projection.rs",
+    "src/client/shell_runtime.rs",
+    "src/client/state.rs"
+  ]
+}
