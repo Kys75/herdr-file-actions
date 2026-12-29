@@ -1,54 +1,66 @@
+import { markdownAt } from "./pointer.js";
+
 const punctuation = /[,.;!?，。！？；、]+$/u;
+const invalid = /[\x00-\x1f\x7f]/;
+const suffix = /(?::\d+(?::\d+|-\d+)?|#L\d+(?:-L?\d+)?)$/;
 
-// Parse just one selected inline link. Never treat a display label as a fallback.
-function markdownDestination(text) {
-  const start = text.match(/^\[[^\]]*\]\(/);
-  if (!start) return null;
-  let depth = 1;
-  for (let i=start[0].length; i<text.length; i++) {
-    if (text[i] === "(") depth++;
-    if (text[i] !== ")") continue;
-    depth--;
-    if (depth !== 0) continue;
-    if (text.slice(i+1).replace(punctuation, "")) break;
-    const dest = text.slice(start[0].length, i);
-    if (!dest || dest.trim() !== dest) break;
-    if (dest.startsWith("<") && dest.endsWith(">")) return dest.slice(1,-1);
-    return dest;
-  }
-  throw new Error("Select one complete Markdown link.");
-}
-
-// Preserve literal names before trying punctuation and diagnostic suffixes.
-export function candidates(raw) {
-  const literal = raw.trim();
-  if (!literal || literal.length > 4096 || /[\x00-\x1f\x7f]/.test(literal))
-    throw new Error("Select one file path.");
-  const dest = markdownDestination(literal);
-  const out = [];
-  let path = dest ?? literal;
-  const uri = /^file:/i.test(path);
+export function candidates(raw,explicit=false) {
+  const literal=raw.trim();
+  if (!literal || raw.length>4096 || invalid.test(raw)) throw new Error("Select one file path.");
+  const md=markdownAt(literal);
+  if (md && literal.slice(md.end).replace(punctuation,"")) throw new Error("Select one complete Markdown link.");
+  let path=md?.dest ?? literal;
+  const uri=/^file:/i.test(path);
   if (uri) {
-    const match = path.match(/^file:(?:\/\/(?:localhost)?(?=\/))?(\/[^?#]*)/i);
+    const match=path.match(/^file:(?:\/\/(?:localhost)?(?=\/))?(\/[^?#]*)/i);
     if (!match) throw new Error("Unsupported file URL.");
-    path = match[1];
+    path=match[1];
   }
-  if (uri || dest !== null) {
+  if (uri || md) {
     if (/%(?:2f|5c)/i.test(path)) throw new Error("Unsupported file URL.");
-    path = decodeURIComponent(path);
+    try { path=decodeURIComponent(path); }
+    catch { throw new Error("Invalid file URL. Select the full path."); }
   }
-  if (!path || /^(?:\/\/|[a-z][a-z\d+.-]*:(?!\d)|~[^/])/i.test(path) || /[\x00-\x1f\x7f]/.test(path))
+  const out=[];
+  if (!md && !uri && !explicit) {
+    const bare=path.replace(punctuation,"");
+    if (bare.startsWith("`")) {
+      const match=bare.match(/^(`+)([^`]+)\1$/);
+      if (!match) throw new Error("Select the complete path.");
+      path=match[2];
+    } else {
+      out.push(path);
+      path=bare;
+      if (path.length>2 && ['""',"''","“”","「」","()","（）","<>"].includes(path[0]+path.at(-1)))
+        path=path.slice(1,-1);
+    }
+  }
+  if (!path || /^(?:\/\/|[a-z][a-z\d+.-]*:(?!\d)|~[^/])/i.test(path) || invalid.test(path))
     throw new Error("Select a file on this terminal's machine.");
   out.push(path);
-  if (dest === null && !uri) {
-    path = path.replace(punctuation, "");
-    if (path.length > 2 && ['""', "''", "\x60\x60", "“”", "「」", "()", "（）", "<>"].includes(path[0] + path.at(-1)))
-      path = path.slice(1,-1);
-  }
-  out.push(path, path.replace(/(?::\d+(?::\d+|-\d+)?|#L\d+(?:-L?\d+)?)$/, ""));
-  return [...new Set(out.filter(s => s && s !== "." && s !== ".."))];
+  if (!explicit && !uri && !md) out.push(path.replace(suffix,""));
+  return [...new Set(out.filter(s=>s && s!=="." && s!==".."))];
 }
 
+// Only plain, missing basenames may expand into a project search.
+export async function resolveReference(ref,lookup) {
+  const explicit=!!ref.explicit || !!markdownAt(ref.raw.trim()) || /^file:/i.test(ref.raw);
+  const inspect=(raw,direct)=>{
+    const paths=candidates(raw,explicit);
+    if (!paths.length) throw new Error("Select the full path.");
+    return lookup(direct ? paths.map(s=>s.includes("/")?s:"./"+s) : paths);
+  };
+  if (!ref.alternatives) return inspect(ref.raw,explicit);
+  const results=new Map();
+  for (const text of [ref.raw,...(ref.joins || [])]) {
+    for (const f of await inspect(text,true)) results.set(f.path,f);
+  }
+  if (!results.size) throw new Error("Cannot verify the line break. Select the full path.");
+  for (const text of ref.alternatives) {
+    for (const f of await inspect(text,true)) results.set(f.path,f);
+  }
+  return [...results.values()].sort((a,b)=>b.modified-a.modified || (a.path<b.path?-1:1));
+}
 export function selectedText(rows, selection) {
   let {start:a,end:b} = selection;
   if (a.row > b.row || (a.row === b.row && a.col > b.col)) [a,b] = [b,a];

@@ -4,8 +4,8 @@ import {
   exec, home, readTextFile, theme, checking, props, run, closeOverlay,
   focused, panes, spaces, terminalRows, settings, notify
 } from "herdr";
-import { candidates, selectedText, canOpen, previewType } from "./paths.js";
-import { INSPECT, FETCH, entries } from "./files.js";
+import { resolveReference, selectedText, canOpen, previewType } from "./paths.js";
+import { INSPECT, FETCH, entries, modifiedLabel, unchanged } from "./files.js";
 
 const NAME = "file-actions";
 const MAX_COPY = 8 * 1024 * 1024;
@@ -29,7 +29,7 @@ function selection() {
 
 async function command(program, args, options) {
   const result = await exec(program, args, options);
-  if (result.code !== 0) throw new Error(result.stderr.trim() || "The operation failed.");
+  if (result.code !== 0) throw new Error("The operation failed. Check access and retry.");
   return result.stdout;
 }
 
@@ -40,7 +40,7 @@ async function inspect(source, paths) {
 
 async function verify(file, source) {
   const [now] = await inspect(source, [file.path]);
-  if (now?.stamp !== file.stamp || now?.kind !== file.kind || now?.path !== file.path)
+  if (!unchanged(file,now))
     throw new Error("The file changed. Select it again.");
 }
 
@@ -82,9 +82,8 @@ export default class FileActions extends View {
       const {source,link} = p.link ? p : selection();
       this.source = source;
       if (!source.machine && source.terminal?.includes("/")) throw new Error("Unknown source machine.");
-      const paths = !source.machine && link.path ? [link.path] : candidates(link.raw);
-      if (!paths.length) throw new Error("Select one file path.");
-      const files = await inspect(source,paths);
+      const files = !source.machine && link.path ? await inspect(source,[link.path]) :
+        await resolveReference(link,paths=>inspect(source,paths));
       if (!files.length) throw new Error("No matching file. Try an absolute path.");
       if (files.length === 1) this.file = files[0];
       else this.choices = files;
@@ -118,10 +117,13 @@ export default class FileActions extends View {
   choose(action,cx) {
     if (this.busy) return;
     if (this.choices) {
-      this.file = this.choices[action];
-      this.choices = null;
-      this.index = 0;
-      cx.notify();
+      if (!this.choices.includes(action)) return;
+      this.task(cx,"Checking file…",async ()=>{
+        await verify(action,this.source);
+        this.file = action;
+        this.choices = null;
+        this.index = 0;
+      });
       return;
     }
     const {file,source} = this;
@@ -140,11 +142,11 @@ export default class FileActions extends View {
       return;
     }
     this.task(cx,source.machine && action!=="copy" ? "Saving a local copy…" : "Working…",async () => {
+      await verify(file,source);
       let target=file.path;
       if (action==="copy") {
         await command("/bin/sh",["-c",'printf %s "$1" | /usr/bin/pbcopy',NAME,target]);
       } else {
-        await verify(file,source);
         if (source.machine) {
           if (!/^[a-z0-9][a-z0-9._-]{0,31}$/.test(source.machine)) throw new Error("Invalid machine name.");
           const root = home()+"/Downloads/Herdr";
@@ -178,7 +180,7 @@ export default class FileActions extends View {
       if (this.source.machine) frame.child(div().px(12).py(4).text_size(11).text_color(t.muted)
         .child(file.kind==="folder" ? "Remote folder" : file.size>MAX_COPY ? "Over 8 MiB. Use Files to download." : "Open and Reveal save a local copy."));
     }
-    const items = this.choices ? this.choices.map((f,i)=>[f.path,i]) : actions(file,this.source);
+    const items = this.choices ? this.choices.map(f=>[f.path,f]) : actions(file,this.source);
     const menu=v_flex().id("items").p(6).flex_1().min_h(0).overflow_y_scrollbar()
       .track_focus(this.handle).on_key_down((e,cx)=>{
         if (e.key==="escape") closeOverlay(this.overlay);
@@ -188,11 +190,14 @@ export default class FileActions extends View {
         cx.stop_propagation();
         cx.notify();
       });
-    return frame.child(menu.children(items.map(([label,key],i)=>h_flex().id("action-"+i).h(32).flex_none()
+    return frame.child(menu.children(items.map(([label,key],i)=>h_flex().id("action-"+i).min_h(32).flex_none()
       .px(9).items_center().rounded(6).cursor_pointer()
       .when(this.index===i,el=>el.bg(t.hover)).hover(el=>el.bg(t.hover))
       .on_hover((active,cx)=>{ if (active && this.index!==i) {this.index=i;cx.notify();} })
       .on_click((_e,cx)=>this.choose(key,cx))
-      .child(div().truncate().child(label)))));
+      .child(this.choices ? v_flex().flex_1().min_w(0).py(6)
+        .child(div().whitespace_normal().child(label))
+        .child(div().text_size(11).text_color(t.muted).child(modifiedLabel(key))) :
+        div().truncate().child(label)))));
   }
 }

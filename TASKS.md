@@ -4,9 +4,9 @@
 
 ## Current checkpoint
 
-- **2026-12-29 · W1 in progress.** Began on b965adb. Six of 13 production tests failed after adding the seven formal FA-021 regressions. The first fix passes all 13 plus four stock Herdr 0.1.21 view checks. See [parser results](docs/evidence/parser-regressions.md).
-- **Next** Extend the production A–L display-cell corpus and bounded, source-local project resolution. Reproduce H1–H5 against the pinned host in isolation. Keep the daily client untouched during development.
-- **Delivery** No revision 2 release yet. Desktop gestures, real producers, remote verification and rollback are outstanding.
+- **2026-12-29 · W1** 2bac0c9 fixed the first regressions. The follow-up adds production recognition and bounded lookup. All 27 Node tests and four stock view checks passed. [Local Core measurements](docs/evidence/parser-regressions.md) confirm source file contents and a refusal above the search budget.
+- **Next · W2** Run the stock and candidate host controls against App 0.1.21, then connect the pure recognizer to real input and verify opaque anchors. Repeat project lookup, candidate cancellation and stale file checks in the desktop.
+- **Delivery** No revision 2 release yet. Desktop gestures, real producers, remote verification and rollback remain open.
 
 ## Requirements
 
@@ -32,17 +32,17 @@ Use a relative Markdown link in **Evidence** to a checked-in, sanitized result u
 | [FA-014 Copy File](docs/technical-design.md#fa-014-copy-file) | W3 | Open | Open | Open | — | Implement real file clipboard writes and protect the copy through paste. |
 | [FA-015 Download](docs/technical-design.md#fa-015-download) | W4 | Partial | Partial | Partial | — | Check explicit permanent downloads, collisions and cache eviction. |
 | [FA-016 Folders](docs/technical-design.md#fa-016-folders) | W6 | Partial | Partial | Open | — | Keep local folder actions. Navigate to remote directories in Files. |
-| [FA-017 Trust the origin and destination](docs/technical-design.md#fa-017-trust-the-origin-and-destination) | W1 | Partial | Partial | Partial | — | Prefer true link destinations. Verify captions, broken links and ambiguous text. |
-| [FA-018 Search in the correct project](docs/technical-design.md#fa-018-search-in-the-correct-project) | W1 | Partial | Partial | Open | — | Replace one-level lookup with bounded project search and incomplete-result handling. |
-| [FA-019 Disambiguation](docs/technical-design.md#fa-019-disambiguation) | W1 | Partial | Partial | Open | — | Add source and modification time. Verify ordering, full paths and cancellation. |
-| [FA-020 Changes during output](docs/technical-design.md#fa-020-changes-during-output) | W2 | Partial | Open | Open | — | Combine host anchors and file identity before actions. Recheck replaced files. |
-| [FA-021 Parsing and display cells](docs/technical-design.md#fa-021-parsing-and-display-cells) | W1 | Partial | Partial | Open | [results](docs/evidence/parser-regressions.md) | Cover hard breaks, tables, nested links, pointer spans and real sources. |
+| [FA-017 Trust the origin and destination](docs/technical-design.md#fa-017-trust-the-origin-and-destination) | W1 | Partial | Partial | Partial | [results](docs/evidence/parser-regressions.md) | Connect the host OSC 8 destination and reject stale aliases. |
+| [FA-018 Search in the correct project](docs/technical-design.md#fa-018-search-in-the-correct-project) | W1 | Ready | Pass | Partial | [results](docs/evidence/parser-regressions.md) | Repeat project limits and nested-root checks from the desktop and remote sources. |
+| [FA-019 Disambiguation](docs/technical-design.md#fa-019-disambiguation) | W1 | Partial | Partial | Open | [results](docs/evidence/parser-regressions.md) | Verify the chooser, keyboard cancellation and long paths on screen. |
+| [FA-020 Changes during output](docs/technical-design.md#fa-020-changes-during-output) | W2 | Partial | Partial | Open | [results](docs/evidence/parser-regressions.md) | Add host anchor and source validation to the file stamp. |
+| [FA-021 Parsing and display cells](docs/technical-design.md#fa-021-parsing-and-display-cells) | W1 | Partial | Pass | Open | [results](docs/evidence/parser-regressions.md) | Run A–L on actual rendered rows and remote sources. |
 | [FA-022 Read-only renderers](docs/technical-design.md#fa-022-read-only-renderers) | W5 | Partial | Partial | Partial | — | Exercise text, Markdown, external fallback and preferred native images. |
 | [FA-023 Registry and nested tabs](docs/technical-design.md#fa-023-registry-and-nested-tabs) | W5 | Open | Open | Open | — | Implement viewer ownership, nested tabs, reuse and explicit split semantics. |
 | [FA-024 Refresh lifecycle](docs/technical-design.md#fa-024-refresh-lifecycle) | W5 | Open | Open | Open | — | Test rapid saves, atomic replacement, hidden viewers and reconnect. |
 | [FA-025 Local copies and freshness](docs/technical-design.md#fa-025-local-copies-and-freshness) | W4 | Partial | Partial | Partial | — | Separate cache, clipboard leases and Downloads. Prove source freshness. |
 | [FA-026 Bounded transfers and confirmation](docs/technical-design.md#fa-026-bounded-transfers-and-confirmation) | W4 | Open | Open | Open | — | Measure a threshold. Test large reads, confirmation, progress, refusal and retry. |
-| [FA-027 Failures and recovery](docs/technical-design.md#fa-027-failures-and-recovery) | W1 | Partial | Partial | Open | — | Check stale targets, unsafe data, partial failures and actionable recovery. |
+| [FA-027 Failures and recovery](docs/technical-design.md#fa-027-failures-and-recovery) | W1 | Partial | Partial | Open | [results](docs/evidence/parser-regressions.md) | Exercise launch, transfer and route failures with a live draft. |
 | [FA-028 Conversation Files](docs/technical-design.md#fa-028-conversation-files) | W6 | Open | Open | Open | — | Scope the third panel, deduplicate and test context switches. |
 | [FA-029 Installation, updates and coexistence](docs/technical-design.md#fa-029-installation-updates-and-coexistence) | W7 | Partial | Open | Partial | — | Rehearse upgrades, fallback and rollback with user sessions preserved. |
 | [FA-030 Evidence for completion](docs/technical-design.md#fa-030-evidence-for-completion) | W7 | Partial | Open | Open | — | Audit all release-candidate combinations, failures, gaps and evidence. |

@@ -20,6 +20,7 @@ function shell(script, args, env=process.env) {
 
 test("resolve real literal names, ambiguous basenames, links and spaces", t => {
   const dir=sandbox(t);
+  assert.equal(spawnSync("git",["-C",dir,"init","-q"]).status,0);
   const find = text => entries(shell(INSPECT,[dir,...candidates(text)]));
   for (const sub of ["one","two"]) {
     mkdirSync(join(dir,sub));

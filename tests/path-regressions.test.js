@@ -5,7 +5,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { INSPECT, entries } from "../mods/file-actions/files.js";
-import { selectedText, candidates } from "../mods/file-actions/paths.js";
+import { recognize } from "../mods/file-actions/pointer.js";
+import { resolveReference, selectedText, candidates } from "../mods/file-actions/paths.js";
 
 function fixture(t, files) {
   const root = mkdtempSync(join(tmpdir(), "file-actions-path-"));
@@ -69,4 +70,49 @@ test("D+K: preserve filename punctuation before trying a diagnostic suffix",t=>{
   const read=fixture(t,{"资料.rar，":"literal","资料.rar":"trimmed","报告：第一阶段.md":"base"});
   assert.equal(read("资料.rar，"),"literal");
   assert.equal(read("报告：第一阶段.md:42:7，"),"base");
+});
+
+function project(t) {
+  const cwd=mkdtempSync(join(tmpdir(),"fa-project-"));
+  t.after(()=>rmSync(cwd,{recursive:true}));
+  const save=(name,body)=>{
+    const path=join(cwd,name);
+    mkdirSync(join(path,".."),{recursive:true});
+    writeFileSync(path,body);
+  };
+  const resolve=ref=>resolveReference(ref,paths=>{
+    const run=spawnSync("/bin/sh",["-c",INSPECT,"test",cwd,...paths],{encoding:"utf8"});
+    assert.equal(run.status,0,run.stderr);
+    return entries(run.stdout);
+  });
+  return {save,resolve,cwd};
+}
+
+test("G–H: require a complete verified join, show competing exact files, never substitute a fragment",async t=>{
+  const {save,resolve}=project(t);
+  const row=text=>({cells:[...text].map(t=>[t,1]),wrapped:false});
+  const rows=[row("| ./notes/long- | one.md |"),row("| name.md       | two.md |")];
+  save("name.md","fragment");
+  const hit=y=>recognize({version:1,rows,row:y,col:4,columns:32});
+  await assert.rejects(resolve(hit(1)),/line break/);
+  save("notes/long-name.md","joined");
+  save("notes/long- name.md","spaced");
+  for(const y of [0,1]) {
+    const choices=await resolve(hit(y));
+    assert.deepEqual(choices.map(f=>readFileSync(f.path,"utf8")).sort(),["fragment","joined","spaced"]);
+  }
+});
+
+test("I, K and L: broken links stay broken, literal line suffixes and punctuation win",async t=>{
+  const {save,resolve}=project(t);
+  save("caption.md","wrong");
+  save("src/main.py","base");
+  save("src/main.py:42:7","colon");
+  save("src/main.py#L42","hash");
+  save("report.md，","literal");
+  assert.deepEqual(await resolve({raw:"[caption.md](missing.md)"}),[]);
+  for(const [raw,body] of [["src/main.py:42:7","colon"],["src/main.py#L42","hash"],["`report.md，`","literal"]]) {
+    const [f]=await resolve({raw});
+    assert.equal(readFileSync(f.path,"utf8"),body);
+  }
 });
