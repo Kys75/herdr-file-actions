@@ -6,6 +6,9 @@ import { resolveReference } from "./paths.js";
 import { modifiedLabel } from "./files.js";
 import { capture, selectionRequest, bindOrigin, assertContext, changed } from "./source.js";
 import { command, inspect, verify } from "./io.js";
+import { Conversation, remember, navigate } from "./panels.js";
+import { listKey, checkPanel, delegateKey } from "./panel-model.js";
+import { nonce } from "./session.js";
 import { Viewer, openViewer } from "./viewer.js";
 import { actions, dispatch } from "./actions.js";
 import { fetchFile, copyLease, sweep } from "./transfer.js";
@@ -20,7 +23,13 @@ export default class FileActions extends View {
     if (checking()) return;
     const p=props() || {};
     this.overlay=p.overlay;
-    if (p.viewerId) {
+    if (p.conversation && !p.overlay) {
+      this.conversation=new Conversation();
+      this.conversation.init(cx);
+      return;
+    }
+    this.row=p.row;
+    if (p.viewerId && !p.overlay) {
       this.viewer=new Viewer(p.viewerId);
       this.viewer.init(cx);
       return;
@@ -35,10 +44,14 @@ export default class FileActions extends View {
     this.task(cx,"Finding file…",async cx=>{
       const source=this.source=await bindOrigin(host,request.source);
       const {link}=request;
-      const files=!source.machine && link.path?.startsWith("/") ? await inspect(source,[link.path]) :
+      if (this.row && (!this.row.path?.startsWith("/") || p.source.instance!==source.instance ||
+          (p.source.origin && p.source.origin!==source.origin))) throw new Error(changed);
+      const files=this.row ? await inspect(source,[this.row.path]) :
+        !source.machine && link.path?.startsWith("/") ? await inspect(source,[link.path]) :
         await resolveReference(link,paths=>inspect(source,paths));
       this.check();
       if (!files.length) throw new Error("No matching file. Select the full path.");
+      if (this.row && (files[0].kind==="folder")!==this.row.dir) throw new Error(changed);
       if (files.length>1) this.choices=files;
       else await this.select(files[0],cx);
     });
@@ -47,12 +60,14 @@ export default class FileActions extends View {
   close() {
     this.closed=true;
     this.viewer?.close();
+    this.conversation?.close();
     this.answer?.(false);
   }
 
   check() {
     if (this.closed) throw new Error(changed);
     assertContext(host,this.source);
+    if (this.row) checkPanel(this.row,this.source,host.shared(listKey(this.row.owner)));
   }
 
   task(cx,label,fn) {
@@ -71,6 +86,7 @@ export default class FileActions extends View {
     this.file=file;
     this.index=0;
     this.choices=null;
+    if (!this.row) await remember(this.source,file,"Mentioned").catch(()=>{});
     if (this.direct) {
       this.direct=false;
       await this.perform("open",cx);
@@ -92,6 +108,15 @@ export default class FileActions extends View {
 
   async perform(action,cx) {
     const {file,source}=this;
+    this.cancelled=false;
+    if (String(action).startsWith("files:")) {
+      if (!this.row?.actions?.some(([,key])=>key===action)) throw new Error(changed);
+      await verify(file,source);
+      this.check();
+      host.setShared(delegateKey,{owner:this.row.owner,token:this.row.token,action:action.slice(6),id:nonce()});
+      closeOverlay(this.overlay);
+      return;
+    }
     const ops={
       ...desktop(),
       verify:async ()=>{this.check(); await verify(file,source); this.check();},
@@ -106,15 +131,16 @@ export default class FileActions extends View {
       pin:(path,count)=>copyLease(ops,path,count),
       fetch:async (target,permanent)=>{
         const result=await fetchFile(target,source,permanent,ops);
-        if (!result) return null;
+        if (!result) { this.cancelled=true; return null; }
         this.check();
         notify({title:permanent?"Download complete":"Local copy · "+source.machine,body:result,level:"success"});
         return result;
       },
-      folder:async ()=>{throw new Error("Open Files needs the Files Transfer adapter. Use Copy Path.");},
+      folder:f=>navigate(source,f,()=>this.check()),
       preview:(f,direction)=>openViewer(f,source,direction,()=>this.check(),()=>closeOverlay(this.overlay))
     };
     await dispatch(action,file,source,ops);
+    if (action==="open" && file.kind!=="folder" && !this.cancelled) await remember(source,file,"Opened").catch(()=>{});
     if (source.machine && ["open","reveal","copyFile"].includes(action)) {
       const count=await command("/usr/bin/osascript",["-l","JavaScript","-e",'ObjC.import("AppKit"); String($.NSPasteboard.generalPasteboard.changeCount)']).catch(()=>null);
       if (count) await sweep(ops,Number(count)).catch(()=>{});
@@ -124,6 +150,7 @@ export default class FileActions extends View {
 
   render(cx) {
     if (this.viewer) return this.viewer.render(cx);
+    if (this.conversation) return this.conversation.render(cx);
     const t=theme(), file=this.file;
     const frame=v_flex().size_full().bg(t.surface).text_color(t.foreground).text_size(13);
     if (this.handle) frame.track_focus(this.handle);
@@ -151,7 +178,7 @@ export default class FileActions extends View {
       if (this.source.machine) frame.child(div().px(12).py(4).text_size(11).text_color(t.muted)
         .child(file.kind==="folder"?"Browse in Files":"Open, Reveal and Copy File use a local copy."));
     }
-    const items=this.choices ? this.choices.map(f=>[f.path,f]) : actions(file,this.source);
+    const items=this.choices ? this.choices.map(f=>[f.path,f]) : [...actions(file,this.source),...(this.row?.actions || [])];
     const menu=v_flex().id("items").p(6).flex_1().min_h(0).overflow_y_scrollbar();
     frame.on_key_down((e,cx)=>{
         if (e.key==="escape") closeOverlay(this.overlay);

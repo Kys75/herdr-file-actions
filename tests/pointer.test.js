@@ -101,3 +101,18 @@ test("visible references use the same grammar and a bounded result list",()=>{
   const rows=[row("one.md    plain text    ./two.txt"),row("https://example.org/a.md"),row("a.md b.md")];
   assert.deepEqual(references(rows,3).map(x=>x.raw),["one.md","./two.txt","a.md"]);
 });
+
+test("file pickers bind a displayed name to its own directory or matching absolute path",()=>{
+  const first="› two.txt  folder/                  File";
+  const second="  two.txt  ./                       File";
+  assert.equal(at(first,4).raw,"folder/two.txt");
+  assert.deepEqual(at(first,4).spans,[[0,2,9]]);
+  assert.equal(at(first,0),null);
+  assert.equal(at(first,10),null);
+  assert.equal(at(first,24),null);
+  assert.equal(at(second,4).raw,"./two.txt");
+  assert.equal(at("> two.txt  File        /path/a/two.txt",6).raw,"/path/a/two.txt");
+  assert.equal(at("two.txt   folder/",4).raw,"two.txt");
+  assert.equal(at("› two.txt",5).raw,"two.txt");
+  assert.equal(at("❯ + two.txt",6).raw,"two.txt");
+});

@@ -88,7 +88,25 @@ function spansOf(map) {
   return spans;
 }
 
+// Completion lists can carry a separate directory column. Require a complete
+// typed file row so two ordinary terminal words cannot redirect each other.
+function pickerRow(text,map) {
+  const columns=text.match(/^(?:[›❯>] +)?([^/]+?) {2,}(\S.*?) {2,}File$/u);
+  const absolute=text.match(/^(?:[›❯>] +)?([^/]+?) {2,}File {2,}(\/.*)$/u);
+  const row=columns || absolute;
+  if (!row || !plausible(row[1]) || row[2].includes("…")) return null;
+  const [,name,location]=row;
+  if (columns ? !location.endsWith("/") : !location.endsWith("/"+name)) return null;
+  const start=text.indexOf(name), end=start+name.length;
+  const raw=columns?location+name:location;
+  const out=[{raw,spans:spansOf(map.slice(start,end)),explicit:true}];
+  if (absolute) out.push({raw,spans:spansOf(map.slice(-location.length)),explicit:true});
+  return out;
+}
+
 function tokens({text,map}) {
+  const row=pickerRow(text,map);
+  if (row) return row;
   const out=[];
   function add(start,end,raw,explicit=false) {
     if (end<=start || raw.length>4096) return;
@@ -132,7 +150,7 @@ function tokens({text,map}) {
     while (!extension.test(base.replace(trailing,"")) && text[i]===" ") {
       const rest=text.slice(i);
       const next=rest.match(/^ (?:\([^()\n]*\)(?:\.[\p{L}\d_]+)?|[^\s，。；、！？]+)/u)?.[0];
-      if (next && !/^(?:\.{0,2}|~)\//.test(next.slice(1)) && (next[1]==="(" || rooted.test(base) || /[^\x00-\x7f]/.test(base))) {
+      if (next && !/^(?:\.{0,2}|~)\//.test(next.slice(1)) && (next[1]==="(" || rooted.test(base) || /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u.test(base))) {
         if (extension.test((base+next).replace(trailing,"")) || next.includes("/")) {
           i+=next.length;
           base+=next;

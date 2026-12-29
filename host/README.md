@@ -23,6 +23,10 @@ Return null to decline. A claim needs a nonempty raw target and valid spans cove
 
 The popup must check `pointerAnchor(id)` before use. The ID belongs to this owner and this terminal view. The host compares geometry, source directory, labels, original URI, spans and recognition result anew. A redraw outside the target can pass. A replaced view, new claim in that pane, close, disconnect, reattachment or five-minute expiry invalidates the old request. No terminal row is saved to layout props.
 
+### Explicit visible destinations
+
+The optional `terminalVisibleLinks(terminal)` reader exposes bounded OSC 8 runs and the visible row range for an on-screen view. The panel reads those rows with the existing `terminalRows` call in the same synchronous turn. It discards any plain candidate that intersects an explicit link, including a filename behind a web URL. This operation never looks through conversation history.
+
 ## Attribution
 
 Changes to Herdr App by the Herdr File Actions contributors, 2026. The patch includes context from Apache-2.0 licensed Herdr App and is distributed under [that license](../docs/reference/herdr-app-0.1.21/LICENSE). Retain the original license and [third-party notices](https://github.com/herdrdev/herdr-app/blob/4e6c8b3b3a146925aeae9069d4c06d328c2c44a1/THIRD-PARTY-NOTICES) with any redistributed build. This is an independent integration. No change to Herdr Core is required.

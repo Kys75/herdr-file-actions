@@ -100,6 +100,7 @@ export default class TestView extends View {
         for col in [0,1,7,8,11] { check(cx,col,1,Some("现有资料.rar，")); }
         for col in [12,13] { check(cx,col,1,None); }
         check(cx,2,2,Some("file:///tmp/a.md"));
+        pane.update(cx,|t,_| assert_eq!(t.visible_links()["links"],json!([["file:///tmp/a.md",2,0,6]])));
         check(cx,15,3,Some("./报告/实验数据 (1).pdf"));
         check(cx,3,4,Some("alpha.md"));
         check(cx,11,4,None);

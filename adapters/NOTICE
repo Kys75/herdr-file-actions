@@ -1,0 +1,27 @@
+Files Transfer for Herdr
+
+This product is a modified version of File Icons for Herdr
+(https://github.com/amster93/herdr-file-icons, Apache-2.0), which is itself
+modified from the Herdr app's shipped `files` mod
+(https://github.com/herdrdev/herdr-app, Apache-2.0).
+
+Changes in Files Transfer: a right-click menu on files and folders (download to
+~/Downloads, paste/upload from Finder, copy path, reveal in Finder, new file,
+new folder, rename, move to Trash, delete with confirmation), Markdown and
+image previews, a hand-off to Preview Plus when paired, drag-and-drop upload, background transfers over scp for remote
+machines, English and Russian interface text, the install script, and the
+mod's renaming to files-transfer.
+
+Icons in mods/files-transfer/icons/ come from Material Icon Theme
+(https://github.com/material-extensions/vscode-material-icon-theme), MIT.
+Menu and chevron glyphs come from Lucide (https://lucide.dev), ISC.
+finder.svg and spinner.svg are copied from the Herdr app's workspace-chrome
+mod (Apache-2.0).
+
+Additional changes by Herdr File Actions contributors, 2026
+The generated personal copies integrate the common file menu, source-bound
+directory navigation and the Conversation Files tab. The Files Transfer
+base is 28f84ddd0b72704011740a428cf722ddf455648c by its contributors.
+Sheet tabs and the sidebar helper come from Herdr App 0.1.21, commit
+4e6c8b3b3a146925aeae9069d4c06d328c2c44a1, by Herdr App contributors.
+The original mods stay installed and supply their icons.

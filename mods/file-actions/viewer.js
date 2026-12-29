@@ -6,6 +6,7 @@ import { state, nonce, revision, sessionDir } from "./session.js";
 import { command, inspect, verify } from "./io.js";
 import { readPreview } from "./preview.js";
 import { changed } from "./source.js";
+import { recentItems } from "./panel-model.js";
 import { fetchFile } from "./transfer.js";
 
 const leaf=path=>path.split("/").pop();
@@ -18,7 +19,9 @@ export async function openViewer(file,source,action,check,dismiss) {
     check();
     const panes=host.panes(), now=Date.now();
     data.viewers=data.viewers.filter(v=>v.pane ? panes.some(p=>p.pane===v.pane && p.mod==="file-actions") : now-v.used<5000);
-    return planViewer(data.viewers,panes,source,file,action,id,now);
+    const plan=planViewer(data.viewers,panes,source,file,action,id,now);
+    data.recent=recentItems(data.recent,source,[file],"Opened",now);
+    return plan;
   });
   check();
   if (plan.command==="pane.focus") {

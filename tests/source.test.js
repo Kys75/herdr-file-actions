@@ -99,3 +99,15 @@ test("stock file links hand off once with direct open intent and web links pass"
   assert.equal(shown[0].props.intent,"open");
   assert.throws(()=>linkCommand(()=>{throw Error("cannot launch");},{source,link:{kind:"file",raw:"plan.md"}}));
 });
+
+test("a new foreground agent or explicit discussion label cuts off the old terminal scope",()=>{
+  const {host,source,record}=setup();
+  record.program={key:"codex",agent:true};
+  record.foreground={pid:301};
+  const a=capture(host,source);
+  record.foreground.pid=302;
+  assert.throws(()=>assertContext(host,a),/changed/);
+  const b=capture(host,source);
+  record.labels={"file-actions.conversation":"next"};
+  assert.throws(()=>assertContext(host,b),/changed/);
+});

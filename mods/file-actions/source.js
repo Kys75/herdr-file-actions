@@ -13,7 +13,7 @@ export function linkCommand(open,{link,source}) {
 function instance(host,source) {
   const t=host.terminals().find(t=>t.address===source.terminal);
   if (!t || t.state!=="live" || !Number.isFinite(t.created_ms)) invalid();
-  return JSON.stringify([t.created_ms,t.pid,t.report?.app || t.program?.key,t.labels?.["file-actions.conversation"] ?? null]);
+  return JSON.stringify([t.created_ms,t.pid,(t.program?.agent || t.report?.app)?t.foreground?.pid:null,t.report?.app || t.program?.key,t.labels?.["file-actions.conversation"] ?? null]);
 }
 
 function selectionText(host,terminal,range) {
