@@ -1,17 +1,17 @@
 import { View, div } from "gpui-kit";
-import { v_flex, h_flex, TextView, Editor, EditorState } from "gpui-base";
+import { v_flex, h_flex } from "gpui-base";
 import * as host from "herdr";
 import { checking, props, theme, closeOverlay, notify, home, appHome } from "herdr";
-import { resolveReference, previewType } from "./paths.js";
+import { resolveReference } from "./paths.js";
 import { modifiedLabel } from "./files.js";
 import { capture, selectionRequest, bindOrigin, assertContext, changed } from "./source.js";
 import { command, inspect, verify } from "./io.js";
+import { Viewer, openViewer } from "./viewer.js";
 import { actions, dispatch } from "./actions.js";
 import { fetchFile, copyLease, sweep } from "./transfer.js";
 
 const leaf=p=>p.split("/").filter(Boolean).pop() || "/";
 const desktop=()=>({exec:command,cache:appHome()+"/data/file-actions/cache",downloads:home()+"/Downloads/Herdr"});
-const viewerPath=id=>appHome()+"/data/file-actions/views/"+id+".json";
 
 export default class FileActions extends View {
   init(_props,cx) {
@@ -21,20 +21,8 @@ export default class FileActions extends View {
     const p=props() || {};
     this.overlay=p.overlay;
     if (p.viewerId) {
-      this.task(cx,"Loading preview…",async ()=>{
-        if (!/^[a-z0-9]+$/.test(p.viewerId)) throw new Error("Reopen from source.");
-        const {file,source}=JSON.parse(await host.readTextFile(viewerPath(p.viewerId)) || "{}");
-        if (!file) throw new Error("Reopen from source.");
-        this.file=file;
-        this.source=source;
-        await verify(file,source,false);
-        const value=await host.readTextFile(file.path,{on:source.machine});
-        if (value==null || value.includes("\0")) throw new Error("Preview unavailable.");
-        await verify(file,source,false);
-        if (previewType(file.path)==="markdown") this.md=value;
-        else this.editor=EditorState.new({value,readonly:true,font_family:host.settings().font_family});
-        this.preview=true;
-      });
+      this.viewer=new Viewer(p.viewerId);
+      this.viewer.init(cx);
       return;
     }
     this.handle=cx.focus_handle();
@@ -58,6 +46,7 @@ export default class FileActions extends View {
 
   close() {
     this.closed=true;
+    this.viewer?.close();
     this.answer?.(false);
   }
 
@@ -123,25 +112,18 @@ export default class FileActions extends View {
         return result;
       },
       folder:async ()=>{throw new Error("Open Files needs the Files Transfer adapter. Use Copy Path.");},
-      preview:async (f,direction)=>{
-        const viewerId=Date.now().toString(36)+Math.random().toString(36).slice(2);
-        const {anchor,selection,...origin}=source;
-        await host.writeTextFile(viewerPath(viewerId),JSON.stringify({file:f,source:origin}),null);
-        this.check();
-        const viewer={mod:"file-actions",props:{viewerId}};
-        if (direction==="preview") host.run("tab.new",{...viewer,space:source.space,name:"Preview"});
-        else host.run("pane.split",{...viewer,pane:source.pane,direction});
-      }
+      preview:(f,direction)=>openViewer(f,source,direction,()=>this.check(),()=>closeOverlay(this.overlay))
     };
     await dispatch(action,file,source,ops);
     if (source.machine && ["open","reveal","copyFile"].includes(action)) {
       const count=await command("/usr/bin/osascript",["-l","JavaScript","-e",'ObjC.import("AppKit"); String($.NSPasteboard.generalPasteboard.changeCount)']).catch(()=>null);
       if (count) await sweep(ops,Number(count)).catch(()=>{});
     }
-    if (!this.closed) closeOverlay(this.overlay);
+    if (!this.closed && !["preview","right","down"].includes(action)) closeOverlay(this.overlay);
   }
 
   render(cx) {
+    if (this.viewer) return this.viewer.render(cx);
     const t=theme(), file=this.file;
     const frame=v_flex().size_full().bg(t.surface).text_color(t.foreground).text_size(13);
     if (this.handle) frame.track_focus(this.handle);
@@ -162,11 +144,6 @@ export default class FileActions extends View {
     if (this.error) {
       frame.child(div().px(12).py(8).whitespace_normal().text_color(t.blocked).child(this.error));
       if (!this.overlay || !file || this.error===changed) return frame;
-    }
-    if (this.preview) {
-      if (this.editor) return frame.child(Editor.new(this.editor).flex_1().min_h(0));
-      return frame.child(div().id("doc").flex_1().min_h(0).overflow_y_scrollbar().p(16)
-        .child(TextView.markdown("document",this.md).raw_html(false).selectable(true)));
     }
     if (!file) frame.child(div().px(12).py(8).font_semibold().child("Choose a file · "+(this.source.machine || "This Mac")));
     else {

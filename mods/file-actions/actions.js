@@ -12,13 +12,13 @@ function run(argv) {
 }`;
 
 export function actions(file,source) {
-  const {kind,path,size}=file;
+  const {kind,path}=file;
   const regular=kind==="file" || kind==="executable";
   const remote=source.machine!==null;
   const options=[];
   if ((kind==="file" || kind==="folder") && canOpen(path)) options.push(["Open","open"]);
   if (!remote || regular) options.push(["Reveal in Finder","reveal"]);
-  if (regular && previewType(path) && size<=1048576) {
+  if (regular && previewType(path)) {
     options.push(["Preview in Herdr","preview"]);
     if (source.pane) options.push(["Split Right","right"],["Split Down","down"]);
   }

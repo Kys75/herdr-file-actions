@@ -86,6 +86,7 @@ export function canOpen(path) {
 }
 
 export function previewType(path) {
+  if (/\.(?:png|jpe?g|gif|webp|bmp|tiff?)$/i.test(path)) return "image";
   if (/\.(?:md|mdown|markdown)$/i.test(path)) return "markdown";
   if (/\.(?:txt|log|csv|tsv|jsonl?|ya?ml|toml|xml|ini|conf|tex|html?|css|py|rs|[cm]?js|jsx|ts|tsx|java|swift|go|rb|sh|zsh|c|cpp|h|hpp|sql|diff)$/i.test(path)) return "text";
   return null;

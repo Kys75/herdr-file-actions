@@ -20,6 +20,13 @@ sub describe {
     my $stamp = sprintf("%s:%s:%.9f:%s:%.9f:%s", @s[0,1,9,7,10,2]);
     return "$kind\0$stamp\0$p\0";
 }
+if ($cwd eq "monitor") {
+    for my $p (@ARGV) {
+        my @s=lstat($p);
+        if (@s && S_ISREG($s[2]) && -r $p) { print describe($p) }
+    }
+    stop("end");
+}
 for my $name (@ARGV) {
     my $p = $name;
     $p =~ s{^~(?=/|$)}{$home} if $home;

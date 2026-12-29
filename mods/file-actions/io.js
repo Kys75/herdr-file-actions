@@ -11,9 +11,9 @@ export async function command(program,args,message,options) {
   throw new Error(message || access);
 }
 
-export async function inspect(source,paths) {
+export async function inspect(source,paths,batch=false) {
   await checkOrigin(host,source);
-  const cwd=source.cwd?.startsWith("/") ? source.cwd : "";
+  const cwd=batch?"monitor":source.cwd?.startsWith("/") ? source.cwd : "";
   const data=await command("/bin/sh",["-c",INSPECT,"file-actions",cwd,...paths],access,
     {on:source.machine,timeout:10000});
   await checkOrigin(host,source);

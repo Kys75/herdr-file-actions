@@ -4,9 +4,9 @@
 
 ## Current checkpoint
 
-- **2026-12-29 · W2–W4** The production patch applies to Herdr App 0.1.21. The isolated stock-payload control failed as expected. [30 host checks, two API checks, 42 Node tests and four stock views passed](docs/evidence/desktop-integration.md). The actual enhanced desktop opened the requested document and selected the archive. The [24 real endpoint transfers](docs/evidence/transfer-checks.md) preserved bytes on both OS families.
-- **Next · W5–W6** Replace single-file previews with owned viewers and nested tabs. Verify live saves, hidden tabs and independent splits. Add both panel integrations and folder routing. Continue the real desktop matrix with isolated Core sessions. Recheck earlier results after integration.
-- **Delivery** W7 and W8 remain open. No revision 2 release yet. The daily app, original layouts and existing sessions remain available.
+- **2026-12-29 · W5** Implemented nested previews, isolated splits, read-only pages, images and grouped refresh after de1f66f. [49 Node checks, seven stock render states and real preview cases](docs/evidence/preview-checks.md) passed. The initial asynchronous mount failure required a timer-based fix.
+- **Next · W6** Integrate a verified copy of Files Transfer and the Conversation Files child. Test row invalidation, upload, download, navigation and conversation switching. Repeat real views and the [desktop checks](docs/evidence/desktop-integration.md) on packaged stock and enhanced installations.
+- **Delivery** The optimized client compiles. W7 and W8 remain open. The test Core sessions contain synthetic data only. No revision 2 release yet.
 
 ## Requirements
 
@@ -25,9 +25,9 @@ Use a relative Markdown link in **Evidence** to a checked-in, sanitized result u
 | [FA-007 Panel integration](docs/technical-design.md#fa-007-panel-integration) | W6 | Open | Open | Open | — | Integrate Files rows and Conversation Files without losing panel transfers. |
 | [FA-008 Open](docs/technical-design.md#fa-008-open) | W3 | Ready | Pass | Partial | [results](docs/evidence/desktop-integration.md) | Repeat remote opening, safety failures and associations. |
 | [FA-009 Reveal in Finder](docs/technical-design.md#fa-009-reveal-in-finder) | W3 | Ready | Pass | Partial | [results](docs/evidence/desktop-integration.md) | Check remote copies and folder selection in Finder. |
-| [FA-010 Preview in Herdr](docs/technical-design.md#fa-010-preview-in-herdr) | W5 | Partial | Partial | Partial | — | Create and verify the first dedicated preview tab in the source space. |
-| [FA-011 Split Right](docs/technical-design.md#fa-011-split-right) | W5 | Partial | Open | Partial | — | Right split with a live draft and a different pane focused. |
-| [FA-012 Split Down](docs/technical-design.md#fa-012-split-down) | W5 | Partial | Open | Partial | — | Down split, independent close and preservation of running work. |
+| [FA-010 Preview in Herdr](docs/technical-design.md#fa-010-preview-in-herdr) | W5 | Ready | Pass | Partial | [results](docs/evidence/preview-checks.md) | Repeat first-load checks on the packaged candidate. |
+| [FA-011 Split Right](docs/technical-design.md#fa-011-split-right) | W5 | Ready | Pass | Partial | [results](docs/evidence/preview-checks.md) | Repeat on remote producers with live agent input. |
+| [FA-012 Split Down](docs/technical-design.md#fa-012-split-down) | W5 | Ready | Pass | Partial | [results](docs/evidence/preview-checks.md) | Repeat independent closure on the agent matrix. |
 | [FA-013 Copy Path](docs/technical-design.md#fa-013-copy-path) | W3 | Ready | Pass | Open | [results](docs/evidence/desktop-integration.md) | Paste the source path before and after fetching. |
 | [FA-014 Copy File](docs/technical-design.md#fa-014-copy-file) | W3 | Ready | Pass | Partial | [results](docs/evidence/desktop-integration.md) | Check the general pasteboard and paste to Finder and an unsent draft. |
 | [FA-015 Download](docs/technical-design.md#fa-015-download) | W4 | Ready | Pass | Partial | [results](docs/evidence/transfer-checks.md) | Test the permanent destination and two colliding real downloads from the UI. |
@@ -37,9 +37,9 @@ Use a relative Markdown link in **Evidence** to a checked-in, sanitized result u
 | [FA-019 Disambiguation](docs/technical-design.md#fa-019-disambiguation) | W1 | Ready | Pass | Partial | [results](docs/evidence/desktop-integration.md) | Repeat cancellation and row replacement on real endpoints. |
 | [FA-020 Changes during output](docs/technical-design.md#fa-020-changes-during-output) | W2 | Ready | Pass | Partial | [results](docs/evidence/desktop-integration.md) | Exercise actual live redraws, replacement and disconnect. |
 | [FA-021 Parsing and display cells](docs/technical-design.md#fa-021-parsing-and-display-cells) | W1 | Ready | Pass | Partial | [results](docs/evidence/desktop-integration.md) | Run the complete live A–L corpus on the delivery candidate. |
-| [FA-022 Read-only renderers](docs/technical-design.md#fa-022-read-only-renderers) | W5 | Partial | Partial | Partial | — | Exercise text, Markdown, external fallback and preferred native images. |
-| [FA-023 Registry and nested tabs](docs/technical-design.md#fa-023-registry-and-nested-tabs) | W5 | Open | Open | Open | — | Implement viewer ownership, nested tabs, reuse and explicit split semantics. |
-| [FA-024 Refresh lifecycle](docs/technical-design.md#fa-024-refresh-lifecycle) | W5 | Open | Open | Open | — | Test rapid saves, atomic replacement, hidden viewers and reconnect. |
+| [FA-022 Read-only renderers](docs/technical-design.md#fa-022-read-only-renderers) | W5 | Ready | Pass | Partial | [results](docs/evidence/preview-checks.md) | Verify large text, images and external fallback on the final build. |
+| [FA-023 Registry and nested tabs](docs/technical-design.md#fa-023-registry-and-nested-tabs) | W5 | Ready | Pass | Partial | [results](docs/evidence/preview-checks.md) | Test late creation, terminal reuse and reload in the candidate. |
+| [FA-024 Refresh lifecycle](docs/technical-design.md#fa-024-refresh-lifecycle) | W5 | Partial | Pass | Partial | [results](docs/evidence/preview-checks.md) | Verify reconnection and failure recovery on every source. |
 | [FA-025 Local copies and freshness](docs/technical-design.md#fa-025-local-copies-and-freshness) | W4 | Partial | Pass | Partial | [results](docs/evidence/transfer-checks.md) | Verify real clipboard retention, reopen, cleanup and reconnect. |
 | [FA-026 Bounded transfers and confirmation](docs/technical-design.md#fa-026-bounded-transfers-and-confirmation) | W4 | Partial | Pass | Partial | [results](docs/evidence/transfer-checks.md) | Test on-screen confirmation, interrupt, retry and cleanup. |
 | [FA-027 Failures and recovery](docs/technical-design.md#fa-027-failures-and-recovery) | W1 | Partial | Partial | Partial | [results](docs/evidence/desktop-integration.md) | Complete failure recovery and safe UI feedback. |
@@ -55,7 +55,7 @@ Use the same test states and evidence format. Mark a group Pass only when every 
 |---|---|---|---|
 | AC-01 | Partial | [results](docs/evidence/desktop-integration.md) | Gestures, exact targeting, hover and blank areas on stock and enhanced clients |
 | AC-02 | Partial | [results](docs/evidence/desktop-integration.md) | Default opening, Finder and folder actions |
-| AC-03 | Partial | — | Rendering, splits, reuse, drafts and refresh |
+| AC-03 | Partial | [results](docs/evidence/preview-checks.md) | Rendering, splits, reuse, drafts and refresh |
 | AC-04 | Partial | [results](docs/evidence/transfer-checks.md) | Clipboard, caching, downloads, large transfers and failures |
 | AC-05 | Partial | [results](docs/evidence/desktop-integration.md) | A–L, ambiguity, stale targets and safe failure |
 | AC-06 | Partial | — | Panels, transfers, conversation isolation and rollback |
