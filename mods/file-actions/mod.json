@@ -1,8 +1,9 @@
 {
   "title": "File Actions",
   "place": "none",
+  "terminal_pointer": 1,
   "link_handlers": [{ "kind": "file", "pattern": "^" }],
-  "overlay": { "kind": "popup", "width": 370, "height": 346 },
+  "overlay": { "kind": "popup", "width": 420, "height": 368 },
   "palette": [
     {
       "title": "File Actions for Selection",

@@ -1,0 +1,575 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index dda3c73..e042e20 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -3586,6 +3586,7 @@ dependencies = [
+  "objc2-app-kit 0.3.2",
+  "objc2-foundation 0.3.2",
+  "png 0.17.16",
++ "quickjs-jit",
+  "raw-window-handle",
+  "regex",
+  "serde",
+diff --git a/Cargo.toml b/Cargo.toml
+index a8d2dac..dacbd48 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -16,6 +16,7 @@ license.workspace = true
+ publish.workspace = true
+
+ [dependencies]
++quickjs-jit = { version = "0.12.11", git = "https://github.com/longbridge/quickjs-jit", rev = "96593cd7a54440ac060a391b8baea7e9a3cf1393" }
+ ghostty-sys = { path = "crates/ghostty-sys" }
+ gpui = { package = "gpui-pre", version = "=0.3.14", features = ["render-to-image"] }
+ gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
+diff --git a/api/herdr.d.ts b/api/herdr.d.ts
+index 635dcc0..f38c5fc 100644
+--- a/api/herdr.d.ts
++++ b/api/herdr.d.ts
+@@ -269,6 +269,10 @@ export function setAgentOrder(addresses: string[]): null;
+  *  not on cursor motion or output. Start at the cursor with terminal.select and read selection.end. Live. */
+ export function terminals(): (Record<string, any> & TerminalSelectionState)[];
+
++/** Optional terminal_pointer v1 in the File Actions desktop build. Valid only
++ *  for the owning popup while the original display cells and URI still match. */
++export function pointerAnchor(id: string): boolean;
++
+ /** Reads up to 128 rows from an attached terminal view, or returns null without a view.
+  *  from and count are nonnegative whole numbers. Row numbers match TerminalCell.
+  *  total includes the active screen. wrapped means the row wraps onto the next.
+diff --git a/defaults/AGENTS.md b/defaults/AGENTS.md
+index 272d5f9..64b2f2d 100644
+--- a/defaults/AGENTS.md
++++ b/defaults/AGENTS.md
+@@ -1423,6 +1423,11 @@ All of it is in `herdr.d.ts`. In short:
+   the keyboard is reported the same way; pane commands without a `pane` still act on
+   the focused pane under the window. Check `focused()?.pane` before offering pane controls.
+   `panes()` still lists only model panes; none is focused while a terminal block is.
++  This separate desktop build supports optional `"terminal_pointer": 1` on
++  an active link handler. Its standalone pointer.js exports synchronous
++  `recognize(sample)` for exact hover, right-click and Command-click.
++  Recheck the popup's `pointer.anchor` with `pointerAnchor(id)` before acting.
++  Other hosts may omit the function. Keep the stock link and selection paths.
+   `terminalRows(terminal, from, count)` reads up to 128 terminal rows with their cell
+   text, widths and wraps for copy-mode motions and searches, or returns null without
+   an attached view. Reading rows does not subscribe to terminal output.
+diff --git a/defaults/herdr.d.ts b/defaults/herdr.d.ts
+index 635dcc0..f38c5fc 100644
+--- a/defaults/herdr.d.ts
++++ b/defaults/herdr.d.ts
+@@ -269,6 +269,10 @@ export function setAgentOrder(addresses: string[]): null;
+  *  not on cursor motion or output. Start at the cursor with terminal.select and read selection.end. Live. */
+ export function terminals(): (Record<string, any> & TerminalSelectionState)[];
+
++/** Optional terminal_pointer v1 in the File Actions desktop build. Valid only
++ *  for the owning popup while the original display cells and URI still match. */
++export function pointerAnchor(id: string): boolean;
++
+ /** Reads up to 128 rows from an attached terminal view, or returns null without a view.
+  *  from and count are nonnegative whole numbers. Row numbers match TerminalCell.
+  *  total includes the active screen. wrapped means the row wraps onto the next.
+diff --git a/src/mods.rs b/src/mods.rs
+index fcbe5c5..34d535f 100644
+--- a/src/mods.rs
++++ b/src/mods.rs
+@@ -464,6 +464,8 @@ pub struct Hint {
+     /// `pane.go` can give it the keyboard.
+     #[serde(default)]
+     pub focusable: bool,
++    #[serde(default)]
++    pub terminal_pointer: Option<u32>,
+ }
+
+ fn parse_link_rules(source: &std::io::Result<String>, link_manifest: bool) -> Result<Vec<links::Rule>, String> {
+@@ -1357,6 +1359,7 @@ fn module(inst: Instance, copy: u64) -> HostModule {
+         copies.insert(copy, Rc::downgrade(&reads));
+     });
+     let props = inst.props.clone();
++    let pointer_owner = inst.name.clone();
+     let feedback_frame = inst.name == "frame-feedback";
+     let settings_frame = inst.name == "frame-settings";
+     let feedback_from = inst.props.get("from").and_then(Value::as_str).unwrap_or("person").to_owned();
+@@ -1544,6 +1547,13 @@ fn module(inst: Instance, copy: u64) -> HostModule {
+         })
+         .function("terminals", reader(reads.clone(), "terminals", |s| &s.terminals))
+         .function("terminalRows", terminal_rows)
++        .function("pointerAnchor", move |args| {
++            let id = args.string(0)?;
++            let valid = herdr_shell::with_current_app(|cx| PANE_VIEWS.with_borrow(|views| {
++                views.values().filter_map(|v| v.upgrade()).any(|v| v.read(cx).check_pointer(id, &pointer_owner))
++            })).unwrap_or(false);
++            Ok(HostValue::Bool(valid))
++        })
+         .function("focused", reader(reads.clone(), "focused", |s| &s.focused))
+         .function("layout", reader(reads.clone(), "layout", |s| &s.layout))
+         .function("layoutOptions", reader(reads.clone(), "layoutOptions", |s| &s.layout_options))
+diff --git a/src/terminal.rs b/src/terminal.rs
+index 68ff93d..88d61ef 100644
+--- a/src/terminal.rs
++++ b/src/terminal.rs
+@@ -2,6 +2,7 @@
+ //! with GPUI, keys and mouse encoded by libghostty-vt and sent back.
+
+ mod drag_paths;
++pub(crate) mod pointer;
+
+ use crate::hc::{Core, Stream};
+ use crate::vt::{self, CursorShape, Rgb, Select, Vt};
+@@ -111,6 +112,7 @@ pub enum TerminalEvent {
+     Ended,
+     /// Right-click where the program doesn't take the mouse: the pane menu.
+     ContextMenu(Point<Pixels>),
++    Pointer { at: Point<Pixels>, phase: &'static str, id: String, name: String, link: Value },
+     /// Something the person asked for failed: an error toast.
+     Notice { title: String, body: String },
+ }
+@@ -209,6 +211,8 @@ pub struct TerminalView {
+     /// The terminal's folder, for links to relative paths.
+     pub cwd: Option<PathBuf>,
+     pub link_handlers: Rc<RefCell<links::Handlers>>,
++    pub(crate) pointer_handler: Rc<RefCell<pointer::Handler>>,
++    pointer: pointer::State,
+     /// The link under the pointer while the link modifier is held.
+     link: Option<LinkTarget>,
+     link_cache: LinkCache,
+@@ -410,6 +414,8 @@ impl TerminalView {
+             selection_scroll: None,
+             cwd: None,
+             link_handlers: Rc::default(),
++            pointer_handler: Rc::default(),
++            pointer: pointer::State::default(),
+             link: None,
+             link_cache: LinkCache::default(),
+             link_generation: Arc::new(AtomicU64::new(0)),
+@@ -472,6 +478,7 @@ impl TerminalView {
+         }
+         self.ended = None;
+         self.lost = false;
++        self.pointer = pointer::State::default();
+         self.connect(core, cx);
+         cx.notify();
+     }
+@@ -731,6 +738,10 @@ impl TerminalView {
+             }
+             g.vt.take_title()
+         };
++        if self.pointer.hover.take().is_some() && self.on_screen_this_frame() {
++            let pos = self.grid.borrow().hover;
++            if let Some(at) = pos { self.move_pointer(at, cx); }
++        }
+         if let Some(title) = title {
+             let title = if title.is_empty() { self.address.clone() } else { title };
+             self.set_title(&title, cx);
+@@ -818,6 +829,7 @@ impl TerminalView {
+
+     /// A hidden pane cannot render its focus loss.
+     pub fn blur(&mut self) {
++        self.pointer.hover = None;
+         self.focus_seen = true;
+         self.pending_focus = false;
+         if self.was_focused {
+@@ -1254,6 +1266,7 @@ impl TerminalView {
+     fn scroll(&mut self, ev: &ScrollEvent, _w: &mut Window, cx: &mut Context<Self>) {
+         cx.stop_propagation();
+         let mut g = self.grid.borrow_mut();
++        self.pointer.hover = None;
+         let steps = scroll_delta_steps(&mut self.scrolled, ev.delta, ev.touch_phase, g.cell, g.vt.cols, g.vt.rows, crate::settings::get().terminal_scroll_speed);
+         let n = steps.y.unsigned_abs() as usize;
+         if steps.x == 0 && n == 0 {
+@@ -3287,13 +3300,15 @@ impl Render for TerminalView {
+         let show_fit = self.grid.borrow().show_fit();
+         let cell = cell_size(window);
+         let hover = self.grid.borrow().hover;
+-        let found = match hover.filter(|_| link_mods(&window.modifiers())) {
++        let pointed = hover.filter(|_| window.is_window_active()).and_then(|_| self.hover_spans());
++        let hand = pointed.is_some();
++        let found = match hover.filter(|_| !hand && link_mods(&window.modifiers())) {
+             Some(pos) => self.link_at(pos, cx),
+             None => { self.clear_link_query(); None }
+         };
+         let (link, spans) = found.unzip();
+         self.link = link;
+-        self.grid.borrow_mut().link_spans = spans.unwrap_or_default();
++        self.grid.borrow_mut().link_spans = pointed.or(spans).unwrap_or_default();
+         let grid = self.grid.clone();
+         let grid_paint = self.grid.clone();
+         let fit_view = cx.entity().downgrade();
+@@ -3347,12 +3362,12 @@ impl Render for TerminalView {
+             .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| this.dropped(paths.paths().to_vec(), cx)))
+             .on_drop(cx.listener(Self::dropped_from_mod))
+             .on_scroll(cx.listener(Self::scroll))
+-            .when(self.link.is_some(), |d| d.cursor_pointer())
++            .when(hand || self.link.is_some(), |d| d.cursor_pointer())
+             .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                 if !hovered {
+                     this.grid.borrow_mut().hover = None;
+                     this.clear_link_query();
+-                    if this.link.is_some() {
++                    if this.pointer.hover.take().is_some() || this.link.is_some() {
+                         cx.notify();
+                     }
+                 }
+@@ -3361,7 +3376,7 @@ impl Render for TerminalView {
+                 this.focus.focus(window, cx);
+                 this.grid.borrow().request_fit();
+                 cx.notify();
+-                if link_mods(&ev.modifiers) && this.click_link(ev.position, cx) { return; }
++                if link_mods(&ev.modifiers) && (this.claim_pointer(ev.position, "command", cx) || this.click_link(ev.position, cx)) { return; }
+                 let mut g = this.grid.borrow_mut();
+                 if let (Some(track), Some(thumb)) = (g.track, g.thumb)
+                     && track.contains(&ev.position)
+@@ -3395,7 +3410,7 @@ impl Render for TerminalView {
+                 cx.stop_propagation();
+                 if this.right_click_to_program && this.takes_mouse(ev.modifiers) {
+                     this.mouse(GHOSTTY_MOUSE_ACTION_PRESS, Some(ev.button), ev.position, ev.modifiers);
+-                } else {
++                } else if !this.claim_pointer(ev.position, "context", cx) {
+                     cx.emit(TerminalEvent::ContextMenu(ev.position));
+                 }
+             }))
+@@ -3413,6 +3428,11 @@ impl Render for TerminalView {
+             }))
+             .on_mouse_move(cx.listener(|this, ev: &MouseMoveEvent, _, cx| {
+                 this.grid.borrow_mut().hover = Some(ev.position);
++                if !this.selecting && ev.pressed_button.is_none() {
++                    this.move_pointer(ev.position, cx);
++                } else {
++                    this.pointer.hover = None;
++                }
+                 if link_mods(&ev.modifiers) || this.link.is_some() {
+                     cx.notify();
+                 }
+diff --git a/src/terminal/pointer.rs b/src/terminal/pointer.rs
+new file mode 100644
+index 0000000..c79a9d2
+--- /dev/null
++++ b/src/terminal/pointer.rs
+@@ -0,0 +1,210 @@
++//! Optional terminal_pointer v1. A bare VM has no modules, I/O or host callbacks.
++//! Execute only on input, never while rendering. The active mod supplies the grammar.
++use super::*;
++use rquickjs::{Context as JsContext, Function, Module, Runtime};
++use std::time::SystemTime;
++
++#[derive(Default)]
++pub(crate) struct Handler {
++    revision: Option<(String, SystemTime)>,
++    script: Option<Script>,
++}
++
++struct Script {
++    context: JsContext,
++    deadline: Rc<Cell<Instant>>,
++}
++
++impl Script {
++    fn load(source: String) -> Option<Self> {
++        if source.len() > 128 * 1024 { return None; }
++        let runtime = Runtime::new().ok()?;
++        runtime.set_memory_limit(16 * 1024 * 1024);
++        runtime.set_max_stack_size(512 * 1024);
++        let deadline = Rc::new(Cell::new(Instant::now() + Duration::from_millis(100)));
++        let limit = deadline.clone();
++        runtime.set_interrupt_handler(Some(Box::new(move || Instant::now() > limit.get())));
++        let context = JsContext::full(&runtime).ok()?;
++        context.with(|ctx| {
++            let (module, loaded) = Module::declare(ctx.clone(), "pointer.js", source).ok()?.eval().ok()?;
++            loaded.finish::<()>().ok()?;
++            let f: Function = module.get("recognize").ok()?;
++            ctx.globals().set("recognize", f).ok()
++        })?;
++        Some(Self { context, deadline })
++    }
++
++    fn run(&self, sample: &Value, phase: &str) -> Option<Value> {
++        let deadline = Instant::now() + Duration::from_millis(if phase == "hover" { 8 } else { 32 });
++        self.deadline.set(deadline);
++        let answer = self.context.with(|ctx| {
++            let f: Function = ctx.globals().get("recognize").ok()?;
++            let arg = ctx.json_parse(sample.to_string()).ok()?;
++            let value: rquickjs::Value = f.call((arg,)).ok()?;
++            if !value.is_object() { return None; }
++            let text = ctx.json_stringify(value).ok()??.to_string().ok()?;
++            if text.len() > 32768 { return None; }
++            serde_json::from_str(&text).ok()
++        })?;
++        (Instant::now() <= deadline).then_some(answer)
++    }
++}
++
++impl Handler {
++    pub(crate) fn refresh(&mut self, active: Option<(&String, &crate::mods::Found)>) {
++        let revision = active.map(|(name, folder)| (name.clone(), folder.stamp));
++        if self.revision == revision { return; }
++        self.revision = revision;
++        self.script = active.and_then(|(_, folder)| {
++            let path = folder.dir.join("pointer.js");
++            if path.is_symlink() || path.metadata().ok()?.len() > 128 * 1024 { return None; }
++            Script::load(std::fs::read_to_string(path).ok()?)
++        });
++    }
++}
++
++#[derive(PartialEq, Clone)]
++struct Geometry {
++    cols: u16, rows: u16, alt: bool, top: u64,
++    origin: Point<Pixels>, cell: Size<Pixels>, scale: f32,
++}
++
++impl Geometry {
++    fn of(g: &Grid) -> Self {
++        let alt = g.vt.alt_screen();
++        let top = if alt { 0 } else { g.vt.scrollbar().offset };
++        Self { cols: g.vt.cols, rows: g.vt.rows, alt, top, origin: g.origin, cell: g.cell, scale: g.scale }
++    }
++}
++
++#[derive(PartialEq)]
++pub(super) struct Hit {
++    revision: (String, SystemTime),
++    geometry: Geometry,
++    link: Value,
++    spans: vt::Spans,
++    labels: Vec<String>,
++    uri: Option<String>,
++}
++
++struct Anchor {
++    id: String, at: Point<Pixels>, phase: &'static str, hit: Hit,
++    cwd: Option<PathBuf>, expires: Instant,
++}
++
++#[derive(Default)]
++pub(super) struct State {
++    pub(super) hover: Option<Hit>,
++    anchor: RefCell<Option<Anchor>>,
++}
++
++fn cell(g: &Grid, pos: Point<Pixels>) -> Option<(u16, u16)> {
++    if pos.x < g.origin.x || pos.y < g.origin.y || g.track.is_some_and(|t| t.contains(&pos))
++        || g.cell.width <= px(0.) || g.cell.height <= px(0.) { return None; }
++    let (x, y) = local(g, pos);
++    let (mut col, row) = ((x / f32::from(g.cell.width)) as u16, (y / f32::from(g.cell.height)) as u16);
++    if col >= g.vt.cols || row >= g.vt.rows { return None; }
++    if crate::settings::get().terminal_rtl
++        && let Some(cells) = g.vt.viewport_row(row)
++        && let Some(visual) = bidi_row(&cells)
++        && let Some(&logical) = visual.map.get(col as usize)
++    {
++        col = logical as u16;
++    }
++    Some((col, row))
++}
++
++impl TerminalView {
++    fn pointer_hit(&self, at: Point<Pixels>, phase: &str) -> Option<Hit> {
++        let handler = self.pointer_handler.borrow();
++        let script = handler.script.as_ref()?;
++        if self.ended.is_some() { return None; }
++        let g = self.grid.borrow();
++        let (col, row) = cell(&g, at)?;
++        let geometry = Geometry::of(&g);
++        let (first, last) = g.vt.pointer_range(row, geometry.top)?;
++        if usize::from(last-first+1) * usize::from(g.vt.cols) > 8192 { return None; }
++        let marked = g.vt.link_at(col, row, |_, _, _| None);
++        let uri = marked.as_ref().map(|h| h.target.clone());
++        let link = marked.as_ref().map(|h| {
++            let spans: Vec<_> = h.spans.iter().filter(|s| (first..=last).contains(&s.0))
++                .map(|&(y, x, end)| (y-first, x, end+1)).collect();
++            json!({"raw": h.target, "spans": spans})
++        });
++        let mut rows = g.vt.text_rows(geometry.top + u64::from(first), u64::from(last-first+1)).rows;
++        let data: Vec<_> = rows.iter_mut().map(|line| {
++            while line.cells.last().is_some_and(|c| c.text.is_empty()) { line.cells.pop(); }
++            let cells: Vec<_> = line.cells.iter().map(|c| (&c.text, if c.wide { 2 } else { 1 })).collect();
++            json!({"cells": cells, "wrapped": line.wrapped})
++        }).collect();
++        let sample = json!({"version":1, "phase":phase, "columns":g.vt.cols,
++                            "row":row-first, "col":col, "link":link, "rows":data});
++        let answer = script.run(&sample, phase)?;
++        let raw = answer["raw"].as_str()?;
++        if raw.is_empty() || raw.len()>16384 || uri.as_deref().is_some_and(|s| s!=raw) { return None; }
++        let mut spans: vt::Spans = serde_json::from_value(answer["spans"].clone()).ok()?;
++        if spans.len() > rows.len() { return None; }
++        let mut labels = Vec::new();
++        let mut previous = None;
++        for (y, start, end) in &mut spans {
++            let line = rows.get(usize::from(*y))?;
++            if *start >= *end || *end > g.vt.cols || previous.is_some_and(|p| p>=*y) { return None; }
++            previous = Some(*y);
++            let mut x = 0;
++            let mut label = String::new();
++            for c in &line.cells {
++                let next = x + if c.wide { 2 } else { 1 };
++                if (x < *start && *start < next) || (x < *end && *end < next) { return None; }
++                if *start <= x && x < *end { label.push_str(if c.text.is_empty() { " " } else { &c.text }); }
++                x = next;
++            }
++            if x < *end || label.is_empty() { return None; }
++            labels.push(label);
++            *y += first;
++            *end -= 1;
++        }
++        if !spans.iter().any(|&(y,a,b)| y==row && a<=col && col<=b) { return None; }
++        Some(Hit { revision: handler.revision.clone()?, geometry, link: answer, spans, labels, uri })
++    }
++
++    pub(super) fn claim_pointer(&mut self, at: Point<Pixels>, phase: &'static str, cx: &mut Context<Self>) -> bool {
++        let Some(hit) = self.pointer_hit(at, phase) else { return false };
++        let id = crate::mods::new_overlay_id();
++        cx.emit(TerminalEvent::Pointer {
++            at, phase, id: id.clone(), name: hit.revision.0.clone(), link: hit.link.clone(),
++        });
++        self.pointer.anchor.replace(Some(Anchor { id, at, hit, phase, cwd: self.cwd.clone(),
++            expires: Instant::now() + Duration::from_secs(300) }));
++        true
++    }
++
++    pub(crate) fn check_pointer(&self, id: &str, owner: &str) -> bool {
++        !self.lost && self.pointer.anchor.borrow().as_ref().is_some_and(|a| {
++            a.id == id && a.hit.revision.0 == owner && a.expires > Instant::now() && self.cwd == a.cwd
++                && self.pointer_hit(a.at, a.phase).as_ref() == Some(&a.hit)
++        })
++    }
++
++    pub(crate) fn release_pointer(&self, id: &str) {
++        self.pointer.anchor.borrow_mut().take_if(|a| a.id == id);
++    }
++
++    pub(super) fn move_pointer(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
++        if let Some(hit) = &self.pointer.hover {
++            let g = self.grid.borrow();
++            if Geometry::of(&g) == hit.geometry && cell(&g, at).is_some_and(|(x,y)|
++                hit.spans.iter().any(|&(r,a,b)| r==y && a<=x && x<=b)) { return; }
++        }
++        let next = self.pointer_hit(at, "hover");
++        if next != self.pointer.hover {
++            self.pointer.hover = next;
++            cx.notify();
++        }
++    }
++
++    pub(super) fn hover_spans(&self) -> Option<vt::Spans> {
++        let hit = self.pointer.hover.as_ref()?;
++        (self.pointer_handler.borrow().revision.as_ref() == Some(&hit.revision) &&
++            hit.geometry == Geometry::of(&self.grid.borrow())).then(|| hit.spans.clone())
++    }
++}
+diff --git a/src/vt.rs b/src/vt.rs
+index 8230256..36af306 100644
+--- a/src/vt.rs
++++ b/src/vt.rs
+@@ -1418,6 +1418,21 @@ impl Vt {
+         self.grid_ref(GHOSTTY_POINT_TAG_SCREEN, 0, y).is_some_and(|r| row_wraps(&r))
+     }
+
++    /// Bounded visible neighborhood. Do not offer a clipped soft-wrapped word.
++    pub(crate) fn pointer_range(&self, row: u16, top: u64) -> Option<(u16, u16)> {
++        let top = u32::try_from(top).ok()?;
++        let (mut a, mut b) = (row, row);
++        while top + u32::from(a) > 0 && self.wraps(top + u32::from(a) - 1) {
++            if row - a >= 28 || a == 0 { return None; }
++            a -= 1;
++        }
++        while self.wraps(top + u32::from(b)) {
++            if b - row >= 28 || b + 1 >= self.rows { return None; }
++            b += 1;
++        }
++        Some((a.saturating_sub(4), (b + 4).min(self.rows - 1)))
++    }
++
+     pub fn text_rows(&self, from: u64, count: u64) -> TextRows {
+         let total = self.scrollbar().total;
+         let end = total.min(from.saturating_add(count.min(MAX_TERMINAL_ROWS)));
+diff --git a/src/window.rs b/src/window.rs
+index 6a83add..7d30be9 100644
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -483,6 +483,7 @@ pub struct AppWindow {
+     toast_scroll: ScrollHandle,
+     folders: BTreeMap<String, Found>,
+     link_handlers: Rc<RefCell<crate::links::Handlers>>,
++    pointer_handler: Rc<RefCell<crate::terminal::pointer::Handler>>,
+     failed_link_enrollments: HashSet<String>,
+     link_errors: BTreeMap<String, String>,
+     link_tasks: HashMap<String, Task<()>>,
+@@ -620,6 +621,7 @@ impl AppWindow {
+             toast_scroll: ScrollHandle::new(),
+             folders: mods::scan(&BTreeMap::new()),
+             link_handlers: Rc::default(),
++            pointer_handler: Rc::default(),
+             failed_link_enrollments: HashSet::new(),
+             link_errors: BTreeMap::new(),
+             link_tasks: HashMap::new(),
+@@ -1722,6 +1724,11 @@ impl AppWindow {
+     }
+
+     fn refresh_link_handlers(&self) {
++        self.pointer_handler.borrow_mut().refresh(self.chrome.link_handlers.iter().find_map(|id| {
++            let folder = self.folders.get(id)?;
++            (folder.hint.terminal_pointer == Some(1) && folder.has_view && folder.manifest_error.is_none()
++                && !folder.link_rules.is_empty()).then_some((id, folder))
++        }));
+         *self.link_handlers.borrow_mut() = self.chrome.link_handlers.iter().filter_map(|id| {
+             let rules = &self.folders.get(id)?.link_rules;
+             (!rules.is_empty()).then(|| (id.clone(), rules.clone()))
+@@ -1800,6 +1807,17 @@ impl AppWindow {
+                 }
+                 TerminalEvent::SelectionChanged => this.publish_selection(&addr, window, cx),
+                 TerminalEvent::Ended => this.terminal_ended(&block, window, cx),
++                TerminalEvent::Pointer { at, phase, id, name, link } => {
++                    let source = this.link_source(&block, &addr);
++                    let Some(folder) = this.view_mod(name) else { return };
++                    let mut spec = mod_overlay(&folder.dir);
++                    spec["mod"] = json!(name);
++                    spec["kind"] = json!("popup");
++                    spec["at"] = json!({"x":f32::from(at.x), "y":f32::from(at.y)});
++                    spec["props"] = json!({"source":source, "link":link,
++                        "pointer":{"version":1, "anchor":id, "phase":phase}});
++                    this.open_overlay(id.clone(), spec, window, cx);
++                }
+                 TerminalEvent::ContextMenu(at) => {
+                     this.open_menu("pane", json!({ "pane": block.trim_end_matches(SWAP), "terminal": addr }), Some(*at), window, cx)
+                 }
+@@ -2450,18 +2468,22 @@ impl AppWindow {
+
+     // ---- core facts --------------------------------------------------------
+
+-    fn handle_link(&mut self, block: &str, address: &str, click: &crate::links::Click, window: &mut Window, cx: &mut Context<Self>) {
++    fn link_source(&self, block: &str, address: &str) -> Value {
+         let pane = block.strip_suffix(SWAP).unwrap_or(block);
+         let tab = self.model.tab_of(pane);
+         let space = self.model.space_of(pane).or_else(|| self.model.active_space());
+-        let source = json!({
++        json!({
+             "terminal": address,
+             "machine": address.split_once('/').map(|(machine, _)| machine),
+             "cwd": self.cwds.get(address),
+             "pane": tab.map(|_| pane),
+             "tab": tab.or_else(|| self.model.active_tab()).map(|t| &t.id),
+             "space": space.map(|s| &s.id),
+-        });
++        })
++    }
++
++    fn handle_link(&mut self, block: &str, address: &str, click: &crate::links::Click, window: &mut Window, cx: &mut Context<Self>) {
++        let source = self.link_source(block, address);
+         let handlers: Vec<_> = click.handlers.iter().map(|(id, link)| {
+             (id.clone(), (self.folders.get(id).map(|f| f.dir.clone()), link.clone()))
+         }).collect();
+@@ -2510,6 +2532,7 @@ impl AppWindow {
+         view.update(cx, |v, _| {
+             v.cwd = cwd;
+             v.link_handlers = self.link_handlers.clone();
++            v.pointer_handler = self.pointer_handler.clone();
+             v.right_click_to_program = to_program;
+         });
+     }
+@@ -4403,6 +4426,7 @@ impl AppWindow {
+     fn remove_overlay(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+         if let Some(i) = self.overlays.iter().position(|o| o.id == id) {
+             let o = self.overlays.remove(i);
++            for term in self.terms.values() { term.view.read(cx).release_pointer(id); }
+             if self.win_drag.as_ref().is_some_and(|d| d.id == o.id) {
+                 self.win_drag = None;
+             }

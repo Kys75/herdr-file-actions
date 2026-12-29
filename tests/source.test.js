@@ -1,0 +1,101 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { capture, assertContext, checkOrigin, bindOrigin, linkCommand, selectionRequest } from "../mods/file-actions/source.js";
+
+function setup(route=null) {
+  const prefix=route ? route+"/" : "";
+  const source={machine:route,terminal:prefix+"t1",pane:prefix+"p",space:prefix+"s",tab:prefix+"a",cwd:"/project"};
+  const record={address:source.terminal,created_ms:121,pid:19,state:"live",program:{key:"shell"}};
+  const pane={...source};
+  const machine={name:route,id:"machine1",session:null,state:"connected"};
+  const space={id:source.space,machine:route,tabs:[{id:source.tab}]};
+  const routes=[machine];
+  const rows=[{cells:[..."plan.md"].map(text=>({text,wide:false})),wrapped:false}];
+  const host={
+    machines:()=>[{name:route,layout:"ready"}], hc:async args=>{
+      assert.deepEqual(args,["machine","ls","--json"]);
+      return {code:0,stdout:JSON.stringify({machines:routes})};
+    },
+    spaces:()=>[space],panes:()=>[pane],terminals:()=>[record],
+    pointerAnchor:id=>id==="current", terminalRows:()=>({rows}),
+    focused:()=>({...source,selection:{start:{row:0,col:0},end:{row:0,col:6}}})
+  };
+  return {source,host,machine,pane,record,space,routes,rows};
+}
+
+test("origin belongs to the captured pane even after focus moves, stale bindings fail closed",async ()=>{
+  const {source,host,pane,record}=setup("demo");
+  const captured=capture(host,source);
+  const pending=bindOrigin(host,captured);
+  host.focused=()=>null;
+  source.cwd="/changed";
+  const bound=await pending;
+  assert.equal(bound.cwd,"/project");
+  assertContext(host,bound);
+  pane.cwd="/another";
+  assert.throws(()=>assertContext(host,bound),/changed/);
+  pane.cwd=bound.cwd;
+  record.pid++;
+  assert.throws(()=>assertContext(host,bound),/changed/);
+  record.pid--;
+  pane.terminal="t2";
+  assert.throws(()=>assertContext(host,bound),/changed/);
+});
+
+test("never guess a local origin from absent or contradictory fields",()=>{
+  const {host,source}=setup();
+  assert.equal(capture(host,source).machine,null);
+  for(const changed of [{machine:undefined},{machine:""},{terminal:"other/t1"},{space:null},{tab:"wrong"},{pane:"other"}])
+    assert.throws(()=>capture(host,{...source,...changed}));
+  assert.equal(capture(host,{...source,pane:null}).pane,null);
+});
+
+test("reject disconnected, duplicate, replaced or renamed routes and changed sessions",async ()=>{
+  for(const change of [{state:"connecting"},{id:"another"},{session:"other"},{name:"renamed"}]) {
+    const {host,source,machine}=setup("demo");
+    const bound=await bindOrigin(host,capture(host,source));
+    Object.assign(machine,change);
+    await assert.rejects(checkOrigin(host,bound));
+  }
+  const {host,source,routes}=setup("demo");
+  const bound=await bindOrigin(host,capture(host,source));
+  routes.push({...routes[0],name:"alias"});
+  await assert.rejects(checkOrigin(host,bound));
+  routes.pop();
+  host.machines=()=>[{name:"demo",layout:"unavailable"}];
+  await assert.rejects(checkOrigin(host,bound));
+});
+
+test("only versioned anchors can be claimed and stale or missing checks stop the action",()=>{
+  const {source,host}=setup();
+  const p={version:1,anchor:"current",phase:"context"};
+  for (const pointer of [{...p,version:2},{...p,phase:"move"},{...p,anchor:"stale"}])
+    assert.throws(()=>capture(host,source,pointer));
+  const bound=capture(host,source,p);
+  assertContext(host,bound);
+  delete host.pointerAnchor;
+  assert.throws(()=>assertContext(host,bound));
+  assert.doesNotThrow(()=>capture(host,source));
+});
+
+test("explicit selection checks its cells again without using the newly focused terminal",()=>{
+  const {host,rows}=setup();
+  const {link,source}=selectionRequest(host);
+  assert.equal(link.raw,"plan.md");
+  host.focused=()=>null;
+  assertContext(host,source);
+  rows[0].cells[0].text="P";
+  assert.throws(()=>assertContext(host,source),/changed/);
+});
+
+test("stock file links hand off once with direct open intent and web links pass",()=>{
+  const shown=[];
+  const open=p=>shown.push(p);
+  const {source}=setup();
+  assert.equal(linkCommand(open,{source,link:{kind:"url",raw:"https://example.org"}}),"pass");
+  assert.equal(shown.length,0);
+  assert.equal(linkCommand(open,{source,link:{kind:"file",path:null,raw:"file:///doc.md"}}),"handled");
+  assert.equal(shown.length,1);
+  assert.equal(shown[0].props.intent,"open");
+  assert.throws(()=>linkCommand(()=>{throw Error("cannot launch");},{source,link:{kind:"file",raw:"plan.md"}}));
+});

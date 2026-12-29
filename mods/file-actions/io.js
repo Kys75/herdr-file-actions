@@ -1,0 +1,28 @@
+import * as host from "herdr";
+import { INSPECT, entries, unchanged } from "./files.js";
+import { changed, checkOrigin, assertContext } from "./source.js";
+
+const access="Cannot read this file. Check access and retry.";
+export async function command(program,args,message,options) {
+  try {
+    const result=await host.exec(program,args,options);
+    if (result.code===0) return result.stdout;
+  } catch {}
+  throw new Error(message || access);
+}
+
+export async function inspect(source,paths) {
+  await checkOrigin(host,source);
+  const cwd=source.cwd?.startsWith("/") ? source.cwd : "";
+  const data=await command("/bin/sh",["-c",INSPECT,"file-actions",cwd,...paths],access,
+    {on:source.machine,timeout:10000});
+  await checkOrigin(host,source);
+  return entries(data);
+}
+
+export async function verify(file,source,context=true) {
+  if (context) assertContext(host,source);
+  const [now]=await inspect(source,[file.path]);
+  if (!unchanged(file,now)) throw new Error(changed);
+  if (context) assertContext(host,source);
+}

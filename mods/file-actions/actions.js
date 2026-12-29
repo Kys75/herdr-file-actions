@@ -1,0 +1,55 @@
+import { canOpen, previewType } from "./paths.js";
+
+export const COPY_FILE=`ObjC.import("AppKit");
+function run(argv) {
+  const url=$.NSURL.fileURLWithPath($(argv[0]));
+  const board=$.NSPasteboard.generalPasteboard;
+  board.clearContents;
+  if (!board.writeObjects($.NSArray.arrayWithObject(url))) throw Error("Could not copy the file.");
+  const value=ObjC.unwrap(board.stringForType("public.file-url"));
+  if (value!==ObjC.unwrap(url.absoluteString)) throw Error("Could not copy the file.");
+  return String(board.changeCount);
+}`;
+
+export function actions(file,source) {
+  const {kind,path,size}=file;
+  const regular=kind==="file" || kind==="executable";
+  const remote=source.machine!==null;
+  const options=[];
+  if ((kind==="file" || kind==="folder") && canOpen(path)) options.push(["Open","open"]);
+  if (!remote || regular) options.push(["Reveal in Finder","reveal"]);
+  if (regular && previewType(path) && size<=1048576) {
+    options.push(["Preview in Herdr","preview"]);
+    if (source.pane) options.push(["Split Right","right"],["Split Down","down"]);
+  }
+  options.push(["Copy Path","copy"]);
+  if (regular) {
+    options.push(["Copy File","copyFile"]);
+    if (remote) options.push(["Download","download"]);
+  }
+  return options;
+}
+
+// Every surface uses the same availability check, original source and effect.
+export async function dispatch(action,file,source,ops) {
+  if (!actions(file,source).some(([,id])=>id===action))
+    throw new Error(action==="open" ? "Cannot open this file. Use a safe action instead." : "Action unavailable. Select the file again.");
+  await ops.verify();
+  if (action==="copy") return ops.exec("/bin/sh",["-c",'printf %s "$1" | /usr/bin/pbcopy',"file-actions",file.path],"Could not copy the path.");
+  if (["preview","right","down"].includes(action)) return ops.preview(file,action);
+  let target=file.path;
+  if (source.machine!==null) {
+    if (file.kind==="folder") return ops.folder(file);
+    target=await ops.fetch(file,action==="download");
+    if (action==="download" || !target) return;
+    await ops.verify();
+  }
+  if (action==="copyFile") {
+    const count=Number(await ops.exec("/usr/bin/osascript",["-l","JavaScript","-e",COPY_FILE,target],"Could not copy the file."));
+    if (source.machine!==null) await ops.pin(target,count);
+  } else if (action==="reveal") {
+    await ops.exec("/usr/bin/open",["-R",target],"Cannot reveal this item. Check Finder and retry.");
+  } else if (action==="open") {
+    await ops.exec("/usr/bin/open",[target],"Cannot open this file. Try Reveal in Finder.");
+  }
+}

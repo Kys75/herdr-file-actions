@@ -1,174 +1,168 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, TextView, Editor, EditorState } from "gpui-base";
-import {
-  exec, home, readTextFile, theme, checking, props, run, closeOverlay,
-  focused, panes, spaces, terminalRows, settings, notify
-} from "herdr";
-import { resolveReference, selectedText, canOpen, previewType } from "./paths.js";
-import { INSPECT, FETCH, entries, modifiedLabel, unchanged } from "./files.js";
+import * as host from "herdr";
+import { checking, props, theme, closeOverlay, notify, home, appHome } from "herdr";
+import { resolveReference, previewType } from "./paths.js";
+import { modifiedLabel } from "./files.js";
+import { capture, selectionRequest, bindOrigin, assertContext, changed } from "./source.js";
+import { command, inspect, verify } from "./io.js";
+import { actions, dispatch } from "./actions.js";
+import { fetchFile, copyLease, sweep } from "./transfer.js";
 
-const NAME = "file-actions";
-const MAX_COPY = 8 * 1024 * 1024;
-const leaf = p => p.split("/").filter(Boolean).pop() || "/";
-const message = e => String(e?.message || e).slice(0,300);
-
-function selection() {
-  const f = focused();
-  if (!f?.selection || !f.terminal) throw new Error("Select a file path in a terminal first.");
-  const space = spaces().find(s => s.id === f.space);
-  if (!space) throw new Error("Return to the source space and try again.");
-  const {start, end} = f.selection;
-  const count = Math.abs(start.row-end.row)+1;
-  if (count > 128) throw new Error("Select one file path.");
-  const view = terminalRows(f.terminal, Math.min(start.row,end.row), count);
-  if (!view) throw new Error("The terminal is no longer visible.");
-  const machine = f.terminal.includes("/") ? f.terminal.split("/")[0] : space.machine;
-  return {source:{machine, pane:f.pane, terminal:f.terminal, cwd:f.cwd},
-          link:{raw:selectedText(view.rows, f.selection)}};
-}
-
-async function command(program, args, options) {
-  const result = await exec(program, args, options);
-  if (result.code !== 0) throw new Error("The operation failed. Check access and retry.");
-  return result.stdout;
-}
-
-async function inspect(source, paths) {
-  const cwd = source.cwd?.startsWith("/") ? source.cwd : "";
-  return entries(await command("/bin/sh", ["-c",INSPECT,NAME,cwd,...paths], {on: source.machine}));
-}
-
-async function verify(file, source) {
-  const [now] = await inspect(source, [file.path]);
-  if (!unchanged(file,now))
-    throw new Error("The file changed. Select it again.");
-}
-
-function actions(file, source) {
-  const {kind,path,size} = file;
-  const remote = !!source.machine;
-  const regular = kind === "file" || kind === "executable";
-  const copyable = regular && size <= MAX_COPY;
-  const preview = regular && previewType(path) && size <= 1048576;
-  const options = [];
-  if (canOpen(path) && (kind === "file" || kind === "folder") && (!remote || copyable))
-    options.push(["Open","open"]);
-  if (!remote || copyable) options.push(["Reveal in Finder","reveal"]);
-  if (preview) {
-    options.push(["Preview in Herdr","preview"]);
-    if (source.pane) options.push(["Split Right","right"],["Split Down","down"]);
-  }
-  options.push(["Copy Path","copy"]);
-  if (remote && copyable) options.push(["Download","download"]);
-  return options;
-}
+const leaf=p=>p.split("/").filter(Boolean).pop() || "/";
+const desktop=()=>({exec:command,cache:appHome()+"/data/file-actions/cache",downloads:home()+"/Downloads/Herdr"});
+const viewerPath=id=>appHome()+"/data/file-actions/views/"+id+".json";
 
 export default class FileActions extends View {
-  init(_props, cx) {
-    this.busy = "Finding file…";
-    this.index = 0;
+  init(_props,cx) {
+    this.busy="Finding file…";
+    this.index=0;
     if (checking()) return;
-    const p = props() || {};
-    this.overlay = p.overlay;
-    if (p.preview) {
-      this.file = p.preview;
-      this.source = p.source;
-      this.loadPreview(cx);
-      return;
-    }
-    this.handle = cx.focus_handle();
-    this.handle.focus();
-    this.task(cx, "Finding file…", async () => {
-      const {source,link} = p.link ? p : selection();
-      this.source = source;
-      if (!source.machine && source.terminal?.includes("/")) throw new Error("Unknown source machine.");
-      const files = !source.machine && link.path ? await inspect(source,[link.path]) :
-        await resolveReference(link,paths=>inspect(source,paths));
-      if (!files.length) throw new Error("No matching file. Try an absolute path.");
-      if (files.length === 1) this.file = files[0];
-      else this.choices = files;
-    });
-  }
-
-  task(cx, label, fn) {
-    this.busy = label;
-    this.error = null;
-    cx.notify();
-    cx.spawn(async cx => {
-      try { await fn(); }
-      catch (e) { this.error = message(e); }
-      this.busy = null;
-      cx.notify();
-    });
-  }
-
-  loadPreview(cx) {
-    this.task(cx,"Loading preview…",async () => {
-      const f=this.file;
-      await verify(f,this.source);
-      const value = await readTextFile(f.path,{on:this.source.machine});
-      if (value == null || value.includes("\0")) throw new Error("No text preview available.");
-      if (previewType(f.path)==="markdown") this.md = value;
-      else this.editor = EditorState.new({value,readonly:true,font_family:settings().font_family});
-      this.preview = true;
-    });
-  }
-
-  choose(action,cx) {
-    if (this.busy) return;
-    if (this.choices) {
-      if (!this.choices.includes(action)) return;
-      this.task(cx,"Checking file…",async ()=>{
-        await verify(action,this.source);
-        this.file = action;
-        this.choices = null;
-        this.index = 0;
+    const p=props() || {};
+    this.overlay=p.overlay;
+    if (p.viewerId) {
+      this.task(cx,"Loading preview…",async ()=>{
+        if (!/^[a-z0-9]+$/.test(p.viewerId)) throw new Error("Reopen from source.");
+        const {file,source}=JSON.parse(await host.readTextFile(viewerPath(p.viewerId)) || "{}");
+        if (!file) throw new Error("Reopen from source.");
+        this.file=file;
+        this.source=source;
+        await verify(file,source,false);
+        const value=await host.readTextFile(file.path,{on:source.machine});
+        if (value==null || value.includes("\0")) throw new Error("Preview unavailable.");
+        await verify(file,source,false);
+        if (previewType(file.path)==="markdown") this.md=value;
+        else this.editor=EditorState.new({value,readonly:true,font_family:host.settings().font_family});
+        this.preview=true;
       });
       return;
     }
-    const {file,source} = this;
-    if (["preview","right","down"].includes(action)) {
-      const viewer = {mod:NAME, props:{preview:file,source}};
-      if (action === "preview") run("tab.new",{...viewer,name:leaf(file.path)});
-      else {
-        if (!panes().some(p => p.pane===source.pane && p.terminal===source.terminal)) {
-          this.error="The source pane changed. Select the link again.";
-          cx.notify();
-          return;
-        }
-        run("pane.split",{...viewer,pane:source.pane,direction:action});
-      }
-      closeOverlay(this.overlay);
-      return;
-    }
-    this.task(cx,source.machine && action!=="copy" ? "Saving a local copy…" : "Working…",async () => {
-      await verify(file,source);
-      let target=file.path;
-      if (action==="copy") {
-        await command("/bin/sh",["-c",'printf %s "$1" | /usr/bin/pbcopy',NAME,target]);
-      } else {
-        if (source.machine) {
-          if (!/^[a-z0-9][a-z0-9._-]{0,31}$/.test(source.machine)) throw new Error("Invalid machine name.");
-          const root = home()+"/Downloads/Herdr";
-          target=await command("/bin/sh",["-c",FETCH,NAME,root,source.machine,target,String(file.size)],{timeout:90000});
-          if (!target.startsWith(root+"/")) throw new Error("Could not save a local copy.");
-          notify({title:"Local copy saved",body:target,level:"success"});
-        }
-        if (action==="open") await command("/usr/bin/open",[target]);
-        if (action==="reveal") await command("/usr/bin/open",["-R",target]);
-      }
-      closeOverlay(this.overlay);
+    this.handle=cx.focus_handle();
+    this.handle.focus();
+    let request;
+    try {
+      request=p.link ? {link:p.link,source:capture(host,p.source,p.pointer)} : selectionRequest(host);
+      this.direct=p.pointer ? p.pointer.phase==="command" : p.intent==="open";
+    } catch (e) { this.busy=null; this.error=e.message; return; }
+    this.task(cx,"Finding file…",async cx=>{
+      const source=this.source=await bindOrigin(host,request.source);
+      const {link}=request;
+      const files=!source.machine && link.path?.startsWith("/") ? await inspect(source,[link.path]) :
+        await resolveReference(link,paths=>inspect(source,paths));
+      this.check();
+      if (!files.length) throw new Error("No matching file. Select the full path.");
+      if (files.length>1) this.choices=files;
+      else await this.select(files[0],cx);
     });
   }
 
+  close() {
+    this.closed=true;
+    this.answer?.(false);
+  }
+
+  check() {
+    if (this.closed) throw new Error(changed);
+    assertContext(host,this.source);
+  }
+
+  task(cx,label,fn) {
+    this.busy=label;
+    this.error=null;
+    cx.notify();
+    cx.spawn(async cx=>{
+      try { await fn(cx); }
+      catch (e) { this.error=String(e?.message || "The operation failed. Retry.").slice(0,200); }
+      this.busy=null;
+      if (!this.closed) cx.notify();
+    });
+  }
+
+  async select(file,cx) {
+    this.file=file;
+    this.index=0;
+    this.choices=null;
+    if (this.direct) {
+      this.direct=false;
+      await this.perform("open",cx);
+    }
+  }
+
+  choose(action,cx) {
+    if (this.busy || this.closed) return;
+    if (this.choices) {
+      if (!this.choices.includes(action)) return;
+      this.task(cx,"Checking file…",async cx=>{
+        await verify(action,this.source);
+        await this.select(action,cx);
+      });
+      return;
+    }
+    this.task(cx,"Working…",cx=>this.perform(action,cx));
+  }
+
+  async perform(action,cx) {
+    const {file,source}=this;
+    const ops={
+      ...desktop(),
+      verify:async ()=>{this.check(); await verify(file,source); this.check();},
+      active:()=>!this.closed,
+      sleep:ms=>cx.sleep(ms),
+      confirm:details=>new Promise(resolve=>{
+        this.confirm=details;
+        this.answer=ok=>{ this.confirm=null; this.answer=null; resolve(ok); };
+        cx.notify();
+      }),
+      progress:done=>{ this.busy="Transferring "+done+" of "+file.size+" bytes"; cx.notify(); },
+      pin:(path,count)=>copyLease(ops,path,count),
+      fetch:async (target,permanent)=>{
+        const result=await fetchFile(target,source,permanent,ops);
+        if (!result) return null;
+        this.check();
+        notify({title:permanent?"Download complete":"Local copy · "+source.machine,body:result,level:"success"});
+        return result;
+      },
+      folder:async ()=>{throw new Error("Open Files needs the Files Transfer adapter. Use Copy Path.");},
+      preview:async (f,direction)=>{
+        const viewerId=Date.now().toString(36)+Math.random().toString(36).slice(2);
+        const {anchor,selection,...origin}=source;
+        await host.writeTextFile(viewerPath(viewerId),JSON.stringify({file:f,source:origin}),null);
+        this.check();
+        const viewer={mod:"file-actions",props:{viewerId}};
+        if (direction==="preview") host.run("tab.new",{...viewer,space:source.space,name:"Preview"});
+        else host.run("pane.split",{...viewer,pane:source.pane,direction});
+      }
+    };
+    await dispatch(action,file,source,ops);
+    if (source.machine && ["open","reveal","copyFile"].includes(action)) {
+      const count=await command("/usr/bin/osascript",["-l","JavaScript","-e",'ObjC.import("AppKit"); String($.NSPasteboard.generalPasteboard.changeCount)']).catch(()=>null);
+      if (count) await sweep(ops,Number(count)).catch(()=>{});
+    }
+    if (!this.closed) closeOverlay(this.overlay);
+  }
+
   render(cx) {
-    const t=theme();
+    const t=theme(), file=this.file;
     const frame=v_flex().size_full().bg(t.surface).text_color(t.foreground).text_size(13);
-    const file=this.file;
+    if (this.handle) frame.track_focus(this.handle);
     if (file) frame.child(h_flex().h(34).flex_none().px(12).gap(8).items_center()
       .child(div().flex_1().min_w(0).font_semibold().truncate().child(leaf(file.path)))
       .child(div().text_size(11).text_color(t.muted).child(this.source.machine || "This Mac")));
-    if (this.busy || this.error) return frame.child(div().p(14).child(this.error || this.busy));
+    if (this.confirm) {
+      const {machine,path,size,destination,permanent}=this.confirm;
+      return frame.child(v_flex().p(14).gap(12)
+        .child(div().font_semibold().child("Transfer "+size+" bytes from "+machine+"?"))
+        .child(div().whitespace_normal().child(path))
+        .child(div().whitespace_normal().child((permanent?"Download to ":"Local copy in ")+destination))
+        .child(h_flex().gap(10).children(["Cancel","Transfer"].map((label,i)=>div().id(label).px(12).py(8)
+          .rounded(6).bg(i?t.accent:t.hover).text_color(i?t.accent_foreground:t.foreground).cursor_pointer()
+          .on_click(()=>this.answer?.(!!i)).child(label)))));
+    }
+    if (this.busy) return frame.child(div().p(14).child(this.busy));
+    if (this.error) {
+      frame.child(div().px(12).py(8).whitespace_normal().text_color(t.blocked).child(this.error));
+      if (!this.overlay || !file || this.error===changed) return frame;
+    }
     if (this.preview) {
       if (this.editor) return frame.child(Editor.new(this.editor).flex_1().min_h(0));
       return frame.child(div().id("doc").flex_1().min_h(0).overflow_y_scrollbar().p(16)
@@ -178,11 +172,11 @@ export default class FileActions extends View {
     else {
       frame.child(div().px(12).text_size(11).truncate().text_color(t.muted).child(file.path));
       if (this.source.machine) frame.child(div().px(12).py(4).text_size(11).text_color(t.muted)
-        .child(file.kind==="folder" ? "Remote folder" : file.size>MAX_COPY ? "Over 8 MiB. Use Files to download." : "Open and Reveal save a local copy."));
+        .child(file.kind==="folder"?"Browse in Files":"Open, Reveal and Copy File use a local copy."));
     }
-    const items = this.choices ? this.choices.map(f=>[f.path,f]) : actions(file,this.source);
-    const menu=v_flex().id("items").p(6).flex_1().min_h(0).overflow_y_scrollbar()
-      .track_focus(this.handle).on_key_down((e,cx)=>{
+    const items=this.choices ? this.choices.map(f=>[f.path,f]) : actions(file,this.source);
+    const menu=v_flex().id("items").p(6).flex_1().min_h(0).overflow_y_scrollbar();
+    frame.on_key_down((e,cx)=>{
         if (e.key==="escape") closeOverlay(this.overlay);
         else if (e.key==="enter") this.choose(items[this.index][1],cx);
         else if (e.key==="down" || e.key==="up") this.index=(this.index+(e.key==="up"?-1:1)+items.length)%items.length;

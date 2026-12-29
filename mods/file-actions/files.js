@@ -127,18 +127,3 @@ export function modifiedLabel(file) {
 export function unchanged(file, now) {
   return !!now && file.path===now.path && file.kind===now.kind && file.stamp===now.stamp;
 }
-// hc passes arguments directly. Save into a private subdirectory, without overwriting.
-export const FETCH = [
-  'set -eu',
-  'umask 077',
-  'hc=$(command -v hc || printf "%s" "$HOME/.local/bin/hc")',
-  'mkdir -p "$1"',
-  'dir=$(mktemp -d "$1/$2.XXXXXXXX")',
-  'dest="$dir/\${3##*/}"',
-  'trap \'rm -- "$dir/.part"; rmdir "$dir" 2>/dev/null || true\' EXIT',
-  '"$hc" exec --on "$2" -- /bin/cat "$3" > "$dir/.part"',
-  '[ "$(wc -c < "$dir/.part")" -eq "$4" ] || exit 1',
-  'mv "$dir/.part" "$dest"',
-  'trap - EXIT',
-  'printf %s "$dest"'
-].join("\n");

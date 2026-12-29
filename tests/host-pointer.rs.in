@@ -1,0 +1,165 @@
+    #[test]
+    fn file_actions_window() { in_own_process("pointer_routing"); }
+
+    #[gpui::test]
+    fn pointer_routing(cx: &mut gpui::TestAppContext) {
+        if !running_alone("pointer_routing") { return; }
+        use serde_json::json;
+        use gpui::{MouseButton, Modifiers, VisualTestContext};
+        let view_js = r#"
+import { View, div } from "gpui-kit";
+import { props, pointerAnchor, setShared } from "herdr";
+export default class TestView extends View {
+    init() { setShared("anchor", pointerAnchor(props().overlay)); }
+    render() { return div().child("Test"); }
+}"#;
+        let (view, cx) = open_window(cx, "subject", view_js, json!({
+            "id":"main", "type":"block", "content":{"tab":"active"}, "link_handlers":["subject"]
+        }));
+        let folder = crate::mods::app_dir().join("mods/subject");
+        std::fs::write(folder.join("mod.json"), r#"{"place":"none","terminal_pointer":1,"link_handlers":[{"kind":"file","pattern":"^"}]}"#).unwrap();
+        std::fs::write(folder.join("link.js"), "export function handleLink(){return 'handled'}").unwrap();
+        std::fs::write(folder.join("pointer.js"), include_str!("../tests/subject-pointer.js")).unwrap();
+        view.update_in(cx, |w, window, cx| {
+            w.folders = crate::mods::scan(&w.folders);
+            w.model.add_space("s1", "test", "", crate::model::Tab::new("a", "a", "pa", "t1"));
+            w.model.select_tab("a");
+            w.live.insert("t1".into(), json!({"address":"t1"}));
+            w.sync(window,cx);
+        });
+        let pane = view.update(cx, |w,_| w.terms["pa"].view.clone());
+        let draw = |cx: &mut VisualTestContext| {
+            cx.run_until_parked();
+            cx.update(|w,c| w.draw(c).clear(c));
+            cx.run_until_parked();
+        };
+        let write = |cx: &mut VisualTestContext, text: &str| {
+            pane.update(cx, |t,c| t.ingest_test_output(text.as_bytes(),c));
+            draw(cx);
+        };
+        draw(cx);
+        write(cx, "one.md    two.txt\r\n现有资料.rar，\r\n\x1b]8;;file:///tmp/a.md\x1b\\Report\x1b]8;;\x1b\\\r\n./报告/实验数据 (1).pdf\r\n| alpha.md | beta.txt |\r\n😀  result.pdf");
+        pane.update(cx, |t,c| {
+            t.selection_command("terminal.select", &json!({"at":{"row":0,"col":0},"to":{"row":0,"col":5}}), c).unwrap();
+        });
+        draw(cx);
+        let click = |cx: &mut VisualTestContext, col:i32, row:i32, button, modifiers| {
+            let pos = pane.update(cx, |t,_| t.test_position(col,row));
+            cx.simulate_mouse_down(pos,button,modifiers);
+            cx.simulate_mouse_up(pos,button,modifiers);
+            draw(cx);
+        };
+        let current = |cx:&mut VisualTestContext| view.update(cx, |w,_| {
+            assert_eq!(w.overlays.len(),1,"there must be one owner");
+            let o = &w.overlays[0];
+            let copy = &w.copies[&o.slot];
+            assert!(copy.error.is_none(),"{:?}",copy.error);
+            copy.inst.clone()
+        });
+        let close = |cx:&mut VisualTestContext| {
+            let id = view.update_in(cx, |w,window,c| {
+                let id = w.overlays[0].id.clone();
+                w.close_overlay(&id,window,c);
+                id
+            });
+            draw(cx);
+            assert!(!pane.update(cx, |t,_| t.check_pointer(&id,"subject")));
+        };
+        let check = |cx:&mut VisualTestContext, col:i32,row:i32, expected:Option<&str>| {
+            click(cx,col,row,MouseButton::Right,Default::default());
+            let q = current(cx);
+            if let Some(raw) = expected {
+                assert_eq!(q.name,"subject","at {col},{row}");
+                assert_eq!(q.props["link"]["raw"],raw);
+                assert_eq!(q.props["pointer"]["phase"],"context");
+                assert_eq!(q.props["source"]["pane"],"pa");
+                assert_eq!(q.props["source"]["terminal"],"t1");
+                assert_eq!(crate::mods::shared("anchor").unwrap(),true);
+            } else {
+                assert_eq!(q.name,"menu");
+                assert_eq!(q.props["target"],json!({"pane":"pa","terminal":"t1"}));
+            }
+            close(cx);
+        };
+        cx.update(|window,_| window.activate_window());
+        draw(cx);
+        assert!(cx.update(|w,_| w.is_window_active()));
+        for (col,expected) in [(2,true),(8,false),(13,true),(9,false),(5,true),(18,false)] {
+            let pos=pane.update(cx, |t,_| t.test_position(col,0));
+            cx.simulate_mouse_move(pos,None,Default::default());
+            draw(cx);
+            assert_eq!(pane.update(cx, |t,_| t.test_underlined()),expected,"at {col}");
+        }
+        // The upstream offline Core marks every view lost. Test disconnected
+        // hover above, then simulate a live binding for anchor validation.
+        pane.update(cx,|t,_| t.lost=false);
+        check(cx,2,0,Some("one.md"));
+        check(cx,8,0,None);
+        check(cx,12,0,Some("two.txt"));
+        assert!(pane.update(cx,|t,_| t.selection().is_some()));
+        for col in [0,1,7,8,11] { check(cx,col,1,Some("现有资料.rar，")); }
+        for col in [12,13] { check(cx,col,1,None); }
+        check(cx,2,2,Some("file:///tmp/a.md"));
+        check(cx,15,3,Some("./报告/实验数据 (1).pdf"));
+        check(cx,3,4,Some("alpha.md"));
+        check(cx,11,4,None);
+        check(cx,16,4,Some("beta.txt"));
+        check(cx,0,5,None);
+        check(cx,4,5,Some("result.pdf"));
+        click(cx,1,0,MouseButton::Left,Modifiers { platform:cfg!(target_os="macos"),control:!cfg!(target_os="macos"),..Default::default() });
+        assert_eq!(current(cx).props["pointer"]["phase"],"command");
+        close(cx);
+        let validate = |cx:&mut VisualTestContext,row:i32,edits:&[(&str,bool)]| {
+            click(cx,2,row,MouseButton::Right,Default::default());
+            let q=current(cx);
+            let id=q.props["overlay"].as_str().unwrap();
+            assert!(!pane.update(cx,|t,_| t.check_pointer(id,"wrong-owner")));
+            for (edit,expected) in edits {
+                write(cx,edit);
+                assert_eq!(pane.update(cx,|t,_| t.check_pointer(id,"subject")),*expected);
+            }
+            close(cx);
+        };
+        validate(cx,2,&[("\x1b[3;24Hprogress",true),("\x1b[2;1H\x1b[2Kother row",true),
+            ("\x1b[3;1H\x1b]8;;file:///tmp/b.md\x1b\\Report\x1b]8;;\x1b\\",false)]);
+        validate(cx,2,&[("\x1b[3;1H\x1b]8;;file:///tmp/b.md\x1b\\Change\x1b]8;;\x1b\\",false)]);
+        validate(cx,0,&[("\x1b[1;22Hprogress",true),("\x1b[1;1Hnew.md",false)]);
+        let cols=i32::from(pane.update(cx,|t,_| t.dimensions().0));
+        write(cx,&format!("\x1b[8;1H{}实验数据 (1).pdf"," ".repeat(cols as usize-9)));
+        check(cx,cols-8,7,Some("实验数据 (1).pdf"));
+        check(cx,2,8,Some("实验数据 (1).pdf"));
+        cx.simulate_scale_factor_change(2.0);
+        cx.simulate_resize(gpui::size(gpui::px(910.),gpui::px(540.)));
+        draw(cx);
+        write(cx,"\x1b[3J\x1b[2J\x1b[Htop.md");
+        write(cx,&"\r\nbody".repeat(70));
+        pane.update(cx,|t,c| t.scroll_history(crate::terminal::ScrollTarget::Top,c));
+        draw(cx);
+        check(cx,1,0,Some("top.md"));
+        pane.update(cx,|t,c| t.scroll_history(crate::terminal::ScrollTarget::Bottom,c));
+        write(cx,"\x1b[?1049h\x1b[2J\x1b[Halt.txt");
+        check(cx,2,0,Some("alt.txt"));
+        write(cx,"\x1b[?1000h");
+        pane.update(cx,|t,_| t.right_click_to_program=true);
+        click(cx,2,0,MouseButton::Right,Default::default());
+        view.update(cx,|w,_| assert!(w.overlays.is_empty()));
+        click(cx,2,0,MouseButton::Right,Modifiers { shift:true,..Default::default() });
+        assert_eq!(current(cx).props["link"]["raw"],"alt.txt");
+        close(cx);
+        pane.update(cx,|t,_| t.right_click_to_program=false);
+        for script in ["export function recognize(){while(true){}}",
+                       "export function recognize(){throw Error('fail')}",
+                       "export function recognize(){return {raw:'bad',spans:[[0,12,15]]}}",
+                       "export function recognize(){return {raw:'outside',spans:[[0,0,5000]]}}",
+                       "export function recognize(){return Promise.resolve(null)}"] {
+            std::fs::write(folder.join("pointer.js"),script).unwrap();
+            view.update(cx, |w,_| {
+                w.folders = crate::mods::scan(&w.folders);
+                w.folders.get_mut("subject").unwrap().stamp=std::time::SystemTime::now();
+                w.refresh_link_handlers();
+            });
+            check(cx,2,0,None);
+        }
+        view.update(cx,|w,_| { w.chrome.link_handlers.clear(); w.refresh_link_handlers(); });
+        check(cx,2,0,None);
+    }

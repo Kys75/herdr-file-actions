@@ -1,0 +1,28 @@
+# Optional desktop integration v1
+
+The [patch](herdr-app-0.1.21.patch) applies only to [Herdr App 0.1.21, 4e6c8b3](https://github.com/herdrdev/herdr-app/tree/4e6c8b3b3a146925aeae9069d4c06d328c2c44a1). It reuses the host's pinned QuickJS binding and Ghostty at `291fd050b9e9c293c8adb6a140742649b7e42d3a`. The stock client still loads the mod and keeps its original pane menu. The [design](../docs/host-integration.md) explains why the public menu cannot distinguish file and blank hits.
+
+Use a separate checkout of that revision and the upstream prerequisites (including Zig 0.16.0). Never run the enhanced binary against an existing desktop just to test a patch. Use a dedicated app home and a separate Core session. The example assumes an absolute `HOST` path to a disposable, clean source checkout. Run it from the File Actions project.
+
+~~~sh
+test "$(git -C "$HOST" rev-parse HEAD)" = 4e6c8b3b3a146925aeae9069d4c06d328c2c44a1
+git -C "$HOST" submodule update --init --depth 1 vendor/ghostty
+git -C "$HOST" apply --check "$PWD/host/herdr-app-0.1.21.patch"
+git -C "$HOST" apply "$PWD/host/herdr-app-0.1.21.patch"
+node scripts/check-host.mjs "$HOST"
+(cd "$HOST" && cargo test --locked --test api_lock && cargo build --locked --release --bin herdr-app)
+~~~
+
+The test runner temporarily inserts a GPUI test into that checkout. It restores both source files after the process exits. The production patch contains no fixture, offline injection or test channel.
+
+## Event boundary
+
+An active link handler opts in with `"terminal_pointer": 1` and a self-contained `pointer.js`. The host loads the first compatible handler when the layout or mod changes. Its synchronous `recognize` export receives a bounded, versioned sample. Each row contains graphemes and display widths. Row and column numbers are local to the sample, starting at zero. The last column of each returned span is exclusive. A linked cell also carries its original destination and spans. The isolated VM has no process, host, file or network APIs. No script runs during paint. Moving inside an existing span reuses it until output or geometry changes.
+
+Return null to decline. A claim needs a nonempty raw target and valid spans covering the point. The host rejects partial wide glyphs, missing rows, out-of-range spans, mismatched URIs, exceptions and late results. The execution deadlines are 8 ms for hover and 32 ms for clicks. A decline retains the normal route. A claim delivers the source, link and `pointer` metadata to the mod's popup at the click position. The phase is `command` or `context`. The mod owns the action from then on.
+
+The popup must check `pointerAnchor(id)` before use. The ID belongs to this owner and this terminal view. The host compares geometry, source directory, labels, original URI, spans and recognition result anew. A redraw outside the target can pass. A replaced view, new claim in that pane, close, disconnect, reattachment or five-minute expiry invalidates the old request. No terminal row is saved to layout props.
+
+## Attribution
+
+Changes to Herdr App by the Herdr File Actions contributors, 2026. The patch includes context from Apache-2.0 licensed Herdr App and is distributed under [that license](../docs/reference/herdr-app-0.1.21/LICENSE). Retain the original license and [third-party notices](https://github.com/herdrdev/herdr-app/blob/4e6c8b3b3a146925aeae9069d4c06d328c2c44a1/THIRD-PARTY-NOTICES) with any redistributed build. This is an independent integration. No change to Herdr Core is required.
