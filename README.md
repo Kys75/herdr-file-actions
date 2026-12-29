@@ -46,6 +46,8 @@ The link handler receives the clicked target and source context. Selection mode 
 
 ## Development
 
+For a continuing implementation run, read the [agent guide](AGENTS.md), [delivery goal](GOAL.md) and [current checkpoint](TASKS.md). Run `node scripts/check-goal.mjs` to see which requirements and acceptance groups are still open.
+
 Start with the [product requirements, revision 2](docs/requirements.md). The [architecture](docs/architecture.md) explains component boundaries. The [verification matrix](docs/verification.md#traceability-matrix) links each requirement to its [technical design](docs/technical-design.md) and expected evidence. For precise right-click support, see the [desktop extension proposal](docs/host-integration.md).
 
 For the released preview use the [v0.1.0 implementation notes](docs/development.md) and [acceptance record](docs/acceptance-v0.1.0.md). The [project guide](docs/README.md) also covers community research and versioned references.

@@ -8,6 +8,7 @@ In **v0.1.0**, Command-click a recognized path to open the menu. For a bare file
 
 | Question | Source |
 |---|---|
+| How do I resume work toward the complete product? | [Repository guide](../AGENTS.md), [delivery goal](../GOAL.md) and [current tasks and evidence](../TASKS.md) |
 | How do I use, install or roll back the preview? | [User guide](../README.md) |
 | What should happen on a file, a folder and empty space? | [Product requirements, revision 2](requirements.md) and [acceptance matrix](requirements.md#compatibility-and-acceptance) |
 | Where should I implement a change? | [Architecture, data contracts and request lifetime](architecture.md) |
