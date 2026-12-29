@@ -90,3 +90,21 @@ The rebuilt desktop also repeated five actions in each of the seven live pickers
 ## Boundaries
 
 The stock terminal API lacks the enhanced exact right-click and hover capabilities. It retains a selection command and detected file links. A running agent can switch discussion without exposing a stable identifier. The panel labels the temporary terminal scope and cannot infer a hidden switch. A new terminal or explicit conversation label makes that boundary observable. There is no history backfill or automatic write-back. All test drafts stayed unsent. The desktop build is for macOS arm64. No Windows claim is made.
+
+## Release readback and activation
+
+The [v0.2.0 release](https://github.com/Kys75/herdr-file-actions/releases/tag/v0.2.0) was published at 2026-12-29 18:22:18 UTC. Its annotated tag resolves to [d0946989ab713ef9313d37e21c6ebee7c2476aca](https://github.com/Kys75/herdr-file-actions/commit/d0946989ab713ef9313d37e21c6ebee7c2476aca). GitHub reported Latest, with draft and prerelease both false. The v0.1.0 preview remains available. This readback was recorded after tagging and changes no shipped code.
+
+| Download | Size in bytes | Independent result |
+|---|---:|---|
+| [Mod](https://github.com/Kys75/herdr-file-actions/releases/download/v0.2.0/Herdr-File-Actions-0.2.0.zip) | 53,632 | Exact match to the packaged ZIP. All 25 internal checksums passed. The files matched the source checkout. |
+| [Desktop](https://github.com/Kys75/herdr-file-actions/releases/download/v0.2.0/Herdr-File-Actions-0.2.0-macos-arm64.zip) | 25,850,696 | Exact match to the packaged ZIP. The extracted application passed strict deep signature and property list checks. Its contents matched the running installation. |
+| [SHA256SUMS](https://github.com/Kys75/herdr-file-actions/releases/download/v0.2.0/SHA256SUMS) | 202 | SHA-256 `286515ef826efa77702136458730258c4f70a6500cd5e2619a29ba21e13de70c`. Both downloads passed the list and GitHub asset digest checks. |
+
+The installer from the downloaded archive created an independent enhanced profile using the existing personal layout as input. File Actions, Files and the tab strip passed their checks. The installed application was launched through macOS against the existing Core. A disposable verification space was created without changing the selected stock tab. All pointer and clipboard checks used synthetic data in that space.
+
+- The active application bundle reported 0.2.0 and its CLI reported Herdr App 0.1.21. The running profile reported `0.2.0/enhanced`, layout `main-file-actions-v2`, one File Actions handler in first position and no load errors. The downloaded runtime, transfer component, adapter and existing keys matched their expected bytes.
+- Right-clicking one.md returned the seven local file actions. Two background automation clicks in the maximized window landed on the neighboring Copy File action. They were excluded from the Copy Path pass. Foreground mouse events at three positions in Copy Path returned exactly the original absolute text with no file URL. Copy File separately yielded one file URL, a native consumer read the expected content and a fresh Finder destination received identical bytes. Use foreground delivery to repeat this pointer check in a maximized window.
+- Switching to main and back kept the same test terminal. The selection command opened the file menu. Right-clicking the gap with a retained selection showed the native split, zoom and close controls. Files kept its row management actions and its own empty-area Paste here. Conversation Files displayed the two test references and copied the path of the clicked second row.
+- The printed rollback command ran against a disposable copy of the actual five installed paths and restored their previous state. The live enhanced profile stayed enabled. The original application, CLI, layout and Core remained in place. All 1,221 protected file digests matched. All 25 terminals live immediately before rollout, including the 21 initial terminals, remained live after the synthetic workspace closed. The two windows returned to the same space and tab.
+- The isolated test clients, terminal processes and dedicated Core sessions were retired after verifying their identities. Fixture ownership was checked on all four machines before removing test data. No existing task was stopped.
