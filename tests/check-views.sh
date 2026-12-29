@@ -14,10 +14,11 @@ cleanup() {
 trap cleanup EXIT
 cp mods/file-actions/* "$mod"
 (cd "$tmp" && herdr-app check "$mod")
-for state in menu picker markdown stale progress confirm conversation; do
+for state in menu picker wrapped-picker markdown stale progress confirm conversation; do
   case "$state" in
     menu) init='this.source={machine:"demo",pane:"example"};this.file={path:"/example/报告 (1).md",kind:"file",size:12};' ;;
     picker) init='this.source={machine:null};this.choices=[{path:"/example/one/readme.md"},{path:"/example/two/readme.md"}];' ;;
+    wrapped-picker) init='this.source={machine:"demo"};this.choices=[{path:"/example/project/with/a/long/directory/notes/long- name.md",modified:90},{path:"/example/project/with/a/long/directory/notes/long-name.md",modified:80}];' ;;
     markdown|stale)
       init='this.viewer=new Viewer("example");this.viewer.view={source:{machine:null},files:[{key:"k",file:{path:"/example/Plan.md"}},{key:"b",file:{path:"/example/test.txt"}}],active:"k"};this.viewer.documents.set("k",{id:"a",type:"markdown",body:"# Hello"});'
       if [ "$state" = stale ]; then init="$init"'this.viewer.stale="Out of date.";' ; fi ;;

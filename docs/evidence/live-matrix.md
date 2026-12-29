@@ -1,14 +1,15 @@
 # Revision 2 live matrix
 
-2026-12-29–30 · W7 · Herdr App 0.1.21 with pointer protocol v1 · Herdr Core 0.1.23 on each machine · Apple Silicon display Mac. The enhanced desktop ZIP, executable and patch match [the installed build](candidate-desktop.md). The independent 0.2.0 mod went through three local archives. No entry here certifies a public release.
+2026-12-29–30 · W7 · Herdr App 0.1.21 with pointer protocol v1 · Herdr Core 0.1.23 on each machine · Apple Silicon display Mac. The W7 ZIP, executable and patch match [the installed candidate](candidate-desktop.md). The [rebuilt desktop](release-v0.2.0.md#rebuilt-desktop) repeats the complete path corpus and the producer checks after removing a build directory from compiler metadata. The independent 0.2.0 mod went through four local archives. See [the tracker](../../TASKS.md) for delivery status.
 
 | Build | SHA-256 of mod ZIP | Scope |
 |---|---|---|
 | A | `279c3d68d96122323f5174cbba10f48babe6b10d25de43cd9626e2d8dc98e836` | First installed path and stale-target checks |
 | B | `1609d5b7a8bebc6dbf55fcf41d00959160a0638ee4a006f4525e8e8c8736226e` | Keep external copies protected and bind Files navigation to the source pane |
 | C | `fee60288c4f831456905d41d27f362dfc8da97eaa373213d5dd6f2132ea048fc` | Completed agent mentions, multiword roots, printed spaces at hard breaks, and explicit destinations in selections |
+| D | `441a0df47bc018412567c919c0dba725ddfe2bec07644ffa9a19afd015dfc6e3` | Separate filename heading for ambiguous choices whose full paths wrap at the distinguishing space |
 
-The archives were extracted into test folders and installed with the shipped installer. Existing layout, handler and session continuity were checked independently of live actions. The [first matrix](panels-and-producers.md) and [source measurements](transfer-checks.md) identify earlier checks. Where a change can affect an earlier result, rerun that case on the delivery build.
+The archives were extracted into test folders and installed with the shipped installer. Existing layout, handler and session continuity were checked independently of live actions. The [first matrix](panels-and-producers.md) and [source measurements](transfer-checks.md) identify earlier checks. Changes were retested on affected paths. The only difference in runtime files from C to D was the choice row in main.js.
 
 ## Producer runs
 
@@ -23,11 +24,11 @@ All rows used real applications launched without a task in isolated test spaces.
 | Local Mac · Antigravity 1.6.4 | Pass | Pass | Pass | Pass | Pass | Pass |
 | Remote Mac · Codex 0.180.0 | Pass | Pass | Pass | Pass | Pass | Pass |
 | Remote Mac · Antigravity 1.6.4 | Pass | Pass | Pass | Pass | Pass | Pass after focus retry |
-| Remote Mac · Claude Code 2.1.337 | Blocked | Blocked | Blocked | Blocked | Blocked | Blocked |
+| Remote Mac · Claude Code 2.1.337 | N/A¹ | N/A¹ | N/A¹ | N/A¹ | N/A¹ | N/A¹ |
 | Linux compute · Codex 0.167.0 | Pass | Pass | Pass | Pass | Pass | Pass |
 | Linux cloud · Claude Code 2.1.358 | Pass | Pass | Pass | Pass | Pass | Pass |
 
-The unavailable Mac producer returned HTTP 403 on startup and its CLI reported signed out in both login and Core environments. No credential was requested or copied. It is still an open dependency. Other producer combinations were absent from the Linux installations checked, as detailed in [the inventory](panels-and-producers.md#live-producer-inventory-and-first-exact-hit-pass). The shell runs are separate below.
+¹ **Scope decision on 2026-12-30.** Claude Code 2.1.337 on the remote Mac returned HTTP 403 at startup and reported signed out in both login and Core environments. The product owner explicitly waived the interactive run for this one unavailable combination. Its attempted launch remains a failure, with no claimed interactive pass. Claude Code on the local Mac and Linux cloud host remains in scope. Other producer combinations were absent from the Linux installations checked, as detailed in [the inventory](panels-and-producers.md#live-producer-inventory-and-first-exact-hit-pass). The shell runs are separate below.
 
 - **Gesture and copy.** The cursor matched the Mac pointing-hand image on each name and reverted in the gap. Right-clicking the gap returned the original pane menu. Copy Path matched the exact absolute source text in the verified record, with no added newline. The origin on each record belonged to the selected terminal. Command-click opened the configured TextEdit window. Its second-document marker identified the correct source. File actions did not remain onscreen as a generic menu.
 - **Viewers.** The ordinary tab and both explicit splits each showed the selected text file. The preview registry bound them to the originating source tab and distinct pane IDs. An atomic file replacement updated both visible copies. Closing the lower file left the right viewer and then closing the right viewer left the terminal. The test compared the original live process, unsent search text and turn counter after each operation. The [earlier viewer test](preview-checks.md) also exercised two different files, Markdown scroll and an image.
@@ -59,8 +60,30 @@ The cloud interruption used a separate test connection to the real endpoint. Aft
 
 ### AC-06 panel and lifecycle observations
 
-On the optimized client, the Conversation Files input reduced the list to the matching name. Filtering for code excluded the Markdown document. Switching from the Mac to Linux cleared that query and repopulated paths from the new terminal. The type chooser was subsequently changed from cycling to direct selection. A Files Transfer folder upload and explicit folder download preserved all 39 bytes of the sample. The [native drag result](candidate-desktop.md#additional-observed-workflows-before-the-final-repeat) used the real file pasteboard. Repeat these actions after packaging the last adapter changes.
+On the optimized client, the Conversation Files input reduced the list to the matching name. Switching from the Mac to Linux cleared that query and repopulated paths from the new terminal. The direct Code filter excluded the Markdown document. In a single live terminal, a repeated reference produced one entry. Changing a dedicated conversation label invalidated the old menu and left the pasteboard unchanged. Restoring the previous label recovered its own entry even with a blank screen. Removing the label started an empty **Current terminal** list. A program that changes discussion without exposing any boundary remains a terminal-scoped source.
+
+Build C exercised the real Files Transfer controls in each environment. A changed directory listing invalidated the open row action without a clipboard write. A secondary unfocused pane navigated to its own remote folder. Program mouse reporting took a normal right-click. Shift-right-click reached the file menu. Disabling the enhanced handler restored the ordinary menu.
+
+| Real check on C | Local Mac | Remote Mac | Linux compute | Linux cloud |
+|---|---|---|---|---|
+| Native file drag into Files from another Mac application | Pass | Pass | Pass | Pass |
+| Paste into this folder and download the folder explicitly, compare files | Pass | Pass | Pass | Pass |
+| Paste here in blank space, compare uploaded bytes | Pass | Pass | Pass | Pass |
+| Focus empty panel area, Command-V, compare uploaded bytes | Pass | Pass | Pass | Pass |
+| Native two-color PNG, Markdown and image in one preview area, switch back | Pass | Pass | Pass | Pass |
+| Choose the older candidate, then replace its inode on a separate attempt | Pass | Pass | Pass | Pass |
+| Decline and then approve a 9,437,189-byte Download | N/A · local file | Pass | Pass | Pass |
+
+## Last repeats
+
+The complete A–L corpus ran again on C, 84/84. The handoff to the seven active agent pickers returned all seven precise source paths. The four remote pickers issued four more downloads of the same leaf, numbered 5 through 8. Previous bytes survived. A real Mac test route was renamed with the same Core identity. Its pending menu became invalid and could not write the pasteboard. The name was then restored. The search controls also used an unreadable target, a missing root and a worktree over the traversal budget. Each displayed guidance without choosing a file.
+
+The three explicit large downloads on C produced three additional numbered files. Each matched the independent 9,437,189-byte digest above. In a separate cache test the timestamps of 19 test receipts were moved back nine days to exercise the seven-day expiry rule. A real sweep removed nine eligible copies and retained three edited and seven externally handed-off copies byte for byte. The 11 pre-existing permanent downloads retained their hashes. A later comparison accounted for the three additional large-file runs separately.
+
+The table fixture included both `notes/long-name.md` and `notes/long- name.md`. The original chooser wrapped both absolute paths at the hyphen and obscured the difference. D adds the unmodified filename above the path and modification time. On all four sources, clicking either table fragment presented both choices. Choosing the spaced name on one attempt and the other name on the next produced the expected absolute source text in all eight attempts. A separate check pasted Copy Path for two.txt into an AppKit text view on all four sources, after the remote downloads. All four pastes contained the exact source path with no newline, cache substitution or file URL.
+
+The regular duplicate-name fixture was repeated separately on D. All four sources showed the newer folder before the older folder. Escape dismissed the chooser. On a new attempt choosing the older entry and copying its path identified the older folder on each source.
 
 ## Automated and delivery boundary
 
-Build C passed 68 Node tests, eight stock checker states and the 30-check host window suite. The original Files Transfer source and layout remain separate from generated adapters. The [candidate record](candidate-desktop.md) documents the test-only app home, original restoration, first panel transfers, interrupted staging cleanup and compiler path exclusion. Complete release evidence still requires the outstanding producer, final compatibility and public artifact checks.
+Build C passed 68 Node tests, eight stock checker states and the 30-check host window suite. D passed 71 Node tests and nine stock checker states, including the wrapped chooser. All 31 test terminal addresses and their space, tab and pane IDs matched across the C to D upgrade. The host patch passed 192 selected upstream tests, 30 window and terminal checks including the injected GPUI test and both read-only API checks. The two write-only baseline maintenance commands stayed disabled. Some host test sets overlap. The clean upstream checkout accepted the patch, and the test runner restored the exact patch bytes. The [candidate record](candidate-desktop.md) documents the test-only app home, original restoration, first panel transfers, interrupted staging cleanup and compiler path exclusion.

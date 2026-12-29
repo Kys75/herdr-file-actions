@@ -3,13 +3,18 @@
 set -eu
 cd "$(dirname "$0")/.."
 root=$PWD
-host=${1:?Provide the disposable patched Herdr checkout}
+host=$(cd "${1:?Provide the disposable patched Herdr checkout}" && pwd -P)
 output=${2:?Provide an empty destination directory}
 test "$(uname -sm)" = "Darwin arm64"
 test "$(git -C "$host" rev-parse HEAD)" = 4e6c8b3b3a146925aeae9069d4c06d328c2c44a1
 git -C "$host" -c diff.suppressBlankEmpty=true diff --binary HEAD | cmp - "$root/host/herdr-app-0.1.21.patch"
 target=${CARGO_TARGET_DIR:-$host/target}
-export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/build -C link-arg=-Wl,-S"
+mkdir -p "$target"
+target=$(cd "$target" && pwd -P)
+export CARGO_TARGET_DIR="$target"
+# Generated Rust files can embed a full OUT_DIR even after the home prefix
+# has been removed. The last matching remap takes precedence.
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/build --remap-path-prefix=$host=/build/app --remap-path-prefix=$target=/build/target -C link-arg=-Wl,-S"
 export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=/build"
 export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$HOME=/build"
 (cd "$host" && cargo build --release --locked --bin herdr-app)
@@ -46,19 +51,10 @@ cat > "$app/Contents/Info.plist" <<EOF
 </dict></plist>
 EOF
 plutil -lint "$app/Contents/Info.plist"
-node --input-type=module - "$app" <<'CHECK'
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-const root=process.argv[2];
-for (const entry of readdirSync(root,{withFileTypes:true,recursive:true})) {
-  if (!entry.isFile()) continue;
-  if (readFileSync(join(entry.parentPath,entry.name)).includes(process.env.HOME))
-    throw new Error("Build path retained in "+entry.name);
-}
-CHECK
 codesign --force --sign - "$bin/herdr-app"
 codesign --force --sign - "$app"
 codesign --verify --strict --deep "$app"
+node scripts/check-client-paths.mjs "$app" "$host" "$target"
 "$bin/FileActions" --version
 ditto -c -k --keepParent --norsrc "$app" "$output/Herdr-File-Actions-$version-macos-arm64.zip"
 shasum -a 256 "$output/Herdr-File-Actions-$version-macos-arm64.zip"

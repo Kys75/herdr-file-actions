@@ -2,7 +2,7 @@
 
 Right-click a document in Herdr, open it in the Mac's default app, reveal it in Finder, or read it beside the conversation. For a remote file, keep a temporary local copy or explicitly download one.
 
-**0.2.0 release candidate** for macOS and Herdr App 0.1.21. The [acceptance tracker](https://github.com/Kys75/herdr-file-actions/blob/main/TASKS.md) distinguishes real desktop runs from automated checks. The last published developer preview has [different gestures](https://github.com/Kys75/herdr-file-actions/tree/v0.1.0).
+**[Version 0.2.0](https://github.com/Kys75/herdr-file-actions/releases/tag/v0.2.0)** for macOS and Herdr App 0.1.21. Install the mod in a personal layout. Add the separate Apple Silicon app for exact terminal right-clicks and hover. See the [real-device results](https://github.com/Kys75/herdr-file-actions/blob/main/docs/evidence/live-matrix.md) and [delivery tracker](https://github.com/Kys75/herdr-file-actions/blob/main/TASKS.md). The [0.1.0 preview](https://github.com/Kys75/herdr-file-actions/tree/v0.1.0) used different gestures.
 
 ## Use
 
@@ -32,8 +32,10 @@ A highlight marks a possible reference. The click verifies the source, file and 
 
 Use Node 22 or later for the installer. The runtime is a JavaScript mod for Herdr and has no npm services. Review any mod before installing it. Herdr mods can run programs with your account's permissions.
 
+Download the [mod ZIP](https://github.com/Kys75/herdr-file-actions/releases/download/v0.2.0/Herdr-File-Actions-0.2.0.zip) for either mode. For the enhanced mode also download the [macOS arm64 app ZIP](https://github.com/Kys75/herdr-file-actions/releases/download/v0.2.0/Herdr-File-Actions-0.2.0-macos-arm64.zip). Compare each download with [SHA256SUMS](https://github.com/Kys75/herdr-file-actions/releases/download/v0.2.0/SHA256SUMS) using `shasum -a 256`. Inside the extracted mod folder run `shasum -a 256 -c SHA256SUMS` to check the files.
+
 1. Start Herdr App 0.1.21 once. Confirm `herdr-app --version` and `hc --version`. The tested Core is 0.1.23. The display Mac and source computers need system Perl with Time::HiRes, Fcntl and Digest::SHA. The Mac also uses its built-in AppKit, AppleScript, open, sips and pbcopy tools.
-2. For both panels use [Files Transfer at 28f84dd](https://github.com/vladimiryakimenko/herdr-files-transfer/tree/28f84ddd0b72704011740a428cf722ddf455648c). Keep its original folder in `mods/files-transfer`. The adapter checks that version and the built-in Sheet tabs files. If either check fails, the originals stay in place. The original panel's remote uploads and explicit folder transfers need its usual SSH connection.
+2. For both panels use [Files Transfer at 28f84dd](https://github.com/vladimiryakimenko/herdr-files-transfer/tree/28f84ddd0b72704011740a428cf722ddf455648c). If it is missing, copy that revision's entire `mods/files-transfer` directory into `~/.config/herdr-app/mods/`. Keep any existing installation intact. The adapter checks that version and the built-in Sheet tabs files. If either check fails, the originals stay in place. The original panel's remote uploads and explicit folder transfers need its usual direct SSH connection.
 3. Extract the mod archive and run the installer from the extracted folder, or run it from this checkout. Save the printed rollback command. Pick one of the installation modes below.
 
 **Enhanced desktop.** Install the separately built Apple Silicon application as `~/Applications/Herdr File Actions.app`, keeping Herdr.app installed. The independent build is ad-hoc signed and has no Apple notarization. If macOS does not accept it, use the [source build instructions](https://github.com/Kys75/herdr-file-actions/tree/main/host). Install the layout before first use.
@@ -43,6 +45,8 @@ node scripts/install.mjs --enhanced --base main
 ~~~
 
 Open Herdr File Actions and select **main-file-actions-v2** with Command-Shift-L. The launcher uses `~/.config/herdr-file-actions` for desktop files by default. It retains the existing Core connection and leaves the stock desktop CLI in place. A separate app home can still display real terminals. For an isolated test set both a separate app home and a dedicated Core session. The enhanced app does not follow stock app updates automatically.
+
+To check the active version, open Conversation Files or a File Actions menu. Hover over the menu heading for its version. The enhanced CLI at `~/Applications/Herdr File Actions.app/Contents/MacOS/FileActions` accepts `status`. The app home's `shared.json` records `file-actions.loaded` as `0.2.0/enhanced` or `0.2.0/stock` after the mod has loaded.
 
 **Stock desktop.** Switch to the built-in main layout before a first install. Herdr can automatically register a newly discovered handler in a personal layout. The following command uses the stock app home.
 

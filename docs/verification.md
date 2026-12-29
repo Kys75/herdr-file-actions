@@ -2,11 +2,11 @@
 
 **Scope** [PRD revision 2](requirements.md#compatibility-and-acceptance) · [Technical design](technical-design.md) · [Historical v0.1.0 results](acceptance-v0.1.0.md)
 
-The matrix describes the tests needed for revision 2. For results that already exist, see the probes below and the historical record. Record stock and patched builds separately.
+The matrix describes the tests needed for revision 2. See the [live matrix](evidence/live-matrix.md) and [requirement tracker](../TASKS.md) for observed results. Stock and patched builds have different gesture support.
 
 ## Isolated pointer and path experiments
 
-The [2026-12-29 comparison](../prototypes/file-actions/README.md) covers the stock menu payload, a test-only GPUI extension and a candidate parser. The same injected click on `one.md` reached the ordinary pane menu with the original payload and the file fixture with the extended payload. With seven extra regression cases, the preview parser passed 7 of 13 tests and the candidate passed 13 of 13. Live end-to-end acceptance remains open.
+The [2026-12-29 comparison](../prototypes/file-actions/README.md) covers the stock menu payload, a test-only GPUI extension and a candidate parser. The same injected click on `one.md` reached the ordinary pane menu with the original payload and the file fixture with the extended payload. With seven extra regression cases, the preview parser passed 7 of 13 tests and the candidate passed 13 of 13. These are historical controls.
 
 ## Baseline probes
 
@@ -27,7 +27,7 @@ node --test tests/*.test.js
 sh tests/check-views.sh
 ~~~
 
-The [parser tests](../tests/paths.test.js) cover wide cells and a wrap inside a word. Add the boundary-space fixture separately. The [filesystem tests](../tests/files.test.js) simulate a Core process. The [checker script](../tests/check-views.sh) loads the mod plus three sample render states. Neither test replaces a real click.
+The [parser tests](../tests/paths.test.js) cover wide cells and a wrap inside a word. The [regressions](../tests/path-regressions.test.js) also cover boundary spaces and competing siblings. The [filesystem tests](../tests/files.test.js) run the source helper on disposable files. The [checker script](../tests/check-views.sh) loads the mod and eight additional render states. Use the live runs below to verify actual clicks.
 
 ## Traceability matrix
 

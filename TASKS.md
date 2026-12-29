@@ -4,9 +4,9 @@
 
 ## Current checkpoint
 
-- **2026-12-30 · W7 in progress** The [live matrix](docs/evidence/live-matrix.md) extends 49b2682. It records four real source environments, seven active interactive producers, 84 baseline pointer cases, 20 live target-change checks, 20 additional clicks and a real cloud disconnect with successful retry. The upgraded 0.2.0 archive passed 68 Node tests, eight stock view states and the host window suite.
-- **Next** Repeat affected checks on the latest installed archive. Finish panel and owner-boundary checks. Reconcile all applicable evidence with the delivery candidate before tagging.
-- **Blocked** The remote Mac Claude Code installation exited before its interactive session with HTTP 403 and reported signed out. A successful login and live test remain necessary. The separate client is installed for testing. Stock Herdr remains intact. No revision 2 public release yet.
+- **2026-12-30 · W7 accepted for the applicable scope.** The [per-requirement review](docs/evidence/release-v0.2.0.md) reconciles FA-001 through FA-030 and AC-01 through AC-07 with the [live matrix](docs/evidence/live-matrix.md). The final chooser was retested on all four sources. The delivery tree passed 72 Node tests and nine stock view states. The pinned desktop passed the window, terminal and read-only compatibility checks.
+- **Exception** Claude Code 2.1.337 on the remote Mac failed startup with HTTP 403 and reported signed out. Only this interactive combination was waived. See the [scope decision](docs/evidence/live-matrix.md#producer-runs).
+- **W8 in progress.** The strict tracker and rollback checks passed. A wider privacy scan found a generated source path under a remapped home in the desktop executable. That archive is excluded from publication. The new signed build passed the expanded scan, 84 real source hits and 35 agent checks. The independent mod ZIP reproduced byte for byte from the staged tree. Publish both artifacts and the checksum list. Delivery remains open until GitHub and active installation readback.
 
 ## Requirements
 
@@ -14,38 +14,38 @@
 
 Use a relative Markdown link in **Evidence** to a checked-in, sanitized result under `docs/evidence/` naming the ID. A single result file can support several rows. Keep the next action or the unresolved cause visible until each row is verified.
 
-| Requirement | Work | Build | Auto | Live | Evidence | Next or remaining gap |
+| Requirement | Work | Build | Auto | Live | Evidence | Result or remaining gap |
 |---|---|---|---|---|---|---|
-| [FA-001 Platforms and distribution](docs/technical-design.md#fa-001-platforms-and-distribution) | W2 | Ready | Pass | Partial | [results](docs/evidence/candidate-desktop.md) | Complete package smoke tests and release readback. |
-| [FA-002 Bind the source once](docs/technical-design.md#fa-002-bind-the-source-once) | W2 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Seven active producers passed. The installed, signed-out producer remains blocked. |
-| [FA-003 Host capability boundary](docs/technical-design.md#fa-003-host-capability-boundary) | W2 | Ready | Pass | Partial | [results](docs/evidence/candidate-desktop.md) | Repeat disabled handler and post-publish checks. |
-| [FA-004 Hover from display cells](docs/technical-design.md#fa-004-hover-from-display-cells) | W2 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Seven live producers showed the hand. Repeat after the last parser changes and cover the remaining producer. |
-| [FA-005 Direct Open](docs/technical-design.md#fa-005-direct-open) | W2 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Verify the final candidate on the remaining applicable source and producer combinations. |
-| [FA-006 File-only context menu](docs/technical-design.md#fa-006-file-only-context-menu) | W2 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Verify the final candidate on the remaining applicable source and producer combinations. |
-| [FA-007 Panel integration](docs/technical-design.md#fa-007-panel-integration) | W6 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Recheck integrated panel generation, paste, upload and drop across the supported layouts. |
-| [FA-008 Open](docs/technical-design.md#fa-008-open) | W3 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Verify the final candidate on the remaining applicable source and producer combinations. |
-| [FA-009 Reveal in Finder](docs/technical-design.md#fa-009-reveal-in-finder) | W3 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Verify the final candidate on the remaining applicable source and producer combinations. |
-| [FA-010 Preview in Herdr](docs/technical-design.md#fa-010-preview-in-herdr) | W5 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Verify the final candidate on the remaining applicable source and producer combinations. |
-| [FA-011 Split Right](docs/technical-design.md#fa-011-split-right) | W5 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Verify the final candidate on the remaining applicable source and producer combinations. |
-| [FA-012 Split Down](docs/technical-design.md#fa-012-split-down) | W5 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Verify the final candidate on the remaining applicable source and producer combinations. |
-| [FA-013 Copy Path](docs/technical-design.md#fa-013-copy-path) | W3 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Verify the final candidate on the remaining applicable source and producer combinations. |
-| [FA-014 Copy File](docs/technical-design.md#fa-014-copy-file) | W3 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Verify the final candidate on the remaining applicable source and producer combinations. |
-| [FA-015 Download](docs/technical-design.md#fa-015-download) | W4 | Ready | Pass | Partial | [results](docs/evidence/panels-and-producers.md) | Check cache aging and persistence on the release candidate. |
-| [FA-016 Folders](docs/technical-design.md#fa-016-folders) | W6 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Remote navigation and return passed on all sources. Repeat with an unfocused terminal. |
-| [FA-017 Trust the origin and destination](docs/technical-design.md#fa-017-trust-the-origin-and-destination) | W1 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Retest modified selection and pointer paths on the exact final archive. |
-| [FA-018 Search in the correct project](docs/technical-design.md#fa-018-search-in-the-correct-project) | W1 | Ready | Pass | Partial | [results](docs/evidence/transfer-checks.md) | Check incomplete search from a real menu and all applicable agents. |
-| [FA-019 Disambiguation](docs/technical-design.md#fa-019-disambiguation) | W1 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Verify choosing the older file on the remaining endpoints. |
-| [FA-020 Changes during output](docs/technical-design.md#fa-020-changes-during-output) | W2 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | All 20 dynamic cases passed. Recheck the selection and pointer cases after later edits. |
-| [FA-021 Parsing and display cells](docs/technical-design.md#fa-021-parsing-and-display-cells) | W1 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Repeat the full 84-click set on C. The 20 additional cases passed. |
-| [FA-022 Read-only renderers](docs/technical-design.md#fa-022-read-only-renderers) | W5 | Ready | Pass | Partial | [results](docs/evidence/preview-checks.md) | Verify large text, images and external fallback on the final build. |
-| [FA-023 Registry and nested tabs](docs/technical-design.md#fa-023-registry-and-nested-tabs) | W5 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Repeat nested reuse and direct focus on C and verify independent closure. |
-| [FA-024 Refresh lifecycle](docs/technical-design.md#fa-024-refresh-lifecycle) | W5 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Dual refresh, hidden viewers and disconnect recovery passed. Retest the final archive. |
-| [FA-025 Local copies and freshness](docs/technical-design.md#fa-025-local-copies-and-freshness) | W4 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | The three real cache mutation tests passed. Confirm protected external copies survive cleanup. |
-| [FA-026 Bounded transfers and confirmation](docs/technical-design.md#fa-026-bounded-transfers-and-confirmation) | W4 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Real disconnect, reapproval and retry passed. Complete the final transport audit. |
-| [FA-027 Failures and recovery](docs/technical-design.md#fa-027-failures-and-recovery) | W1 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Review blocked, unreadable, missing and interrupted paths for every applicable environment. |
-| [FA-028 Conversation Files](docs/technical-design.md#fa-028-conversation-files) | W6 | Partial | Pass | Partial | [results](docs/evidence/live-matrix.md) | Complete terminal reuse and panel integration checks. Temporary scope applies without a stable conversation ID. |
-| [FA-029 Installation, updates and coexistence](docs/technical-design.md#fa-029-installation-updates-and-coexistence) | W7 | Ready | Pass | Partial | [results](docs/evidence/live-matrix.md) | Stock restore and enhanced upgrade passed. Verify the final installed artifacts and original identities. |
-| [FA-030 Evidence for completion](docs/technical-design.md#fa-030-evidence-for-completion) | W7 | Partial | Partial | Blocked | [results](docs/evidence/live-matrix.md) | One installed agent is unavailable. Audit remaining evidence and release readback. |
+| [FA-001 Platforms and distribution](docs/technical-design.md#fa-001-platforms-and-distribution) | W2 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Independent archive, stock and enhanced installs, alias change and four source environments verified. |
+| [FA-002 Bind the source once](docs/technical-design.md#fa-002-bind-the-source-once) | W2 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Captured origin survived focus changes and seven real interactive pickers. |
+| [FA-003 Host capability boundary](docs/technical-design.md#fa-003-host-capability-boundary) | W2 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Stock and disabled handlers retained the native pane route. |
+| [FA-004 Hover from display cells](docs/technical-design.md#fa-004-hover-from-display-cells) | W2 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Verified underline, OS cursor and isolated motion with no new client processes or cache files. |
+| [FA-005 Direct Open](docs/technical-design.md#fa-005-direct-open) | W2 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Drag selection survived. Direct Open reached the selected document. |
+| [FA-006 File-only context menu](docs/technical-design.md#fa-006-file-only-context-menu) | W2 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Exact file, old-selection gap and program-owned right-click checked. |
+| [FA-007 Panel integration](docs/technical-design.md#fa-007-panel-integration) | W6 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Common menus, row invalidation, paste, drop and explicit folder transfers checked on all four sources. |
+| [FA-008 Open](docs/technical-design.md#fa-008-open) | W3 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Default application showed the expected document marker. |
+| [FA-009 Reveal in Finder](docs/technical-design.md#fa-009-reveal-in-finder) | W3 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Four archive selections matched source bytes without extraction. |
+| [FA-010 Preview in Herdr](docs/technical-design.md#fa-010-preview-in-herdr) | W5 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Real local and remote content appeared in a dedicated preview. |
+| [FA-011 Split Right](docs/technical-design.md#fa-011-split-right) | W5 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Right viewer preserved the source process and draft. |
+| [FA-012 Split Down](docs/technical-design.md#fa-012-split-down) | W5 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Lower viewer closed independently of the right viewer. |
+| [FA-013 Copy Path](docs/technical-design.md#fa-013-copy-path) | W3 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Source path pasted exactly into a native text view on every source. |
+| [FA-014 Copy File](docs/technical-design.md#fa-014-copy-file) | W3 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | File URLs, Finder bytes and an unsent receiving draft verified. |
+| [FA-015 Download](docs/technical-design.md#fa-015-download) | W4 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Numbered copies remained intact across collisions and cache expiry. |
+| [FA-016 Folders](docs/technical-design.md#fa-016-folders) | W6 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Local Finder and three remote Files directories returned to their original locations. |
+| [FA-017 Trust the origin and destination](docs/technical-design.md#fa-017-trust-the-origin-and-destination) | W1 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Explicit destinations won over captions and stale URIs were refused. |
+| [FA-018 Search in the correct project](docs/technical-design.md#fa-018-search-in-the-correct-project) | W1 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Source home, nearest worktree, outside duplicate and incomplete traversal checked. |
+| [FA-019 Disambiguation](docs/technical-design.md#fa-019-disambiguation) | W1 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Older duplicate, cancellation and ambiguous space variants verified on all four sources. |
+| [FA-020 Changes during output](docs/technical-design.md#fa-020-changes-during-output) | W2 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | 20 live target and unrelated output changes verified. |
+| [FA-021 Parsing and display cells](docs/technical-design.md#fa-021-parsing-and-display-cells) | W1 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | 84 A–L clicks on the repeated corpus plus hard-space, mention and ambiguous table cases. |
+| [FA-022 Read-only renderers](docs/technical-design.md#fa-022-read-only-renderers) | W5 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Source-specific code, Markdown, text and two-color images verified. |
+| [FA-023 Registry and nested tabs](docs/technical-design.md#fa-023-registry-and-nested-tabs) | W5 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Inner tabs reused their outer viewer. Explicit splits closed separately. |
+| [FA-024 Refresh lifecycle](docs/technical-design.md#fa-024-refresh-lifecycle) | W5 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Dual refresh, atomic updates, scroll, hidden views, disconnect and recovery checked. |
+| [FA-025 Local copies and freshness](docs/technical-design.md#fa-025-local-copies-and-freshness) | W4 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Same-size edits detected. No write-back or eviction of protected copies. |
+| [FA-026 Bounded transfers and confirmation](docs/technical-design.md#fa-026-bounded-transfers-and-confirmation) | W4 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | 24 transport measurements and real consent, interruption, progress and retry. |
+| [FA-027 Failures and recovery](docs/technical-design.md#fa-027-failures-and-recovery) | W1 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Safe feedback on missing, unreadable, blocked and unavailable targets. |
+| [FA-028 Conversation Files](docs/technical-design.md#fa-028-conversation-files) | W6 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Verified terminal scope, discussion labels, search, type filter and row actions. |
+| [FA-029 Installation, updates and coexistence](docs/technical-design.md#fa-029-installation-updates-and-coexistence) | W7 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Rollbacks and 31 test terminal identities checked. Stock backups matched. |
+| [FA-030 Evidence for completion](docs/technical-design.md#fa-030-evidence-for-completion) | W7 | Ready | Pass | Pass | [results](docs/evidence/release-v0.2.0.md) | Reviewed four shell and seven interactive combinations with documented applicability. |
 
 ## Acceptance groups
 
@@ -53,13 +53,13 @@ Use the same test states and evidence format. Mark a group Pass only when every 
 
 | Group | Status | Evidence | Scope |
 |---|---|---|---|
-| AC-01 | Partial | [results](docs/evidence/live-matrix.md) | Gestures, exact targeting, hover and blank areas on stock and enhanced clients |
-| AC-02 | Partial | [results](docs/evidence/live-matrix.md) | Default opening, Finder and folder actions |
-| AC-03 | Partial | [results](docs/evidence/live-matrix.md) | Rendering, splits, reuse, drafts and refresh |
-| AC-04 | Partial | [results](docs/evidence/live-matrix.md) | Clipboard, caching, downloads, large transfers and failures |
-| AC-05 | Partial | [results](docs/evidence/live-matrix.md) | A–L, ambiguity, stale targets and safe failure |
-| AC-06 | Partial | [results](docs/evidence/live-matrix.md) | Panels, transfers, conversation isolation and rollback |
-| AC-07 | Blocked | [results](docs/evidence/live-matrix.md) | Device, host and real agent matrix |
+| AC-01 | Pass | [results](docs/evidence/release-v0.2.0.md) | Gestures, exact targeting, hover and blank areas on stock and enhanced clients |
+| AC-02 | Pass | [results](docs/evidence/release-v0.2.0.md) | Default opening, Finder and folder actions |
+| AC-03 | Pass | [results](docs/evidence/release-v0.2.0.md) | Rendering, splits, reuse, drafts and refresh |
+| AC-04 | Pass | [results](docs/evidence/release-v0.2.0.md) | Clipboard, caching, downloads, large transfers and failures |
+| AC-05 | Pass | [results](docs/evidence/release-v0.2.0.md) | A–L, ambiguity, stale targets and safe failure |
+| AC-06 | Pass | [results](docs/evidence/release-v0.2.0.md) | Panels, transfers, conversation isolation and rollback |
+| AC-07 | Pass | [results](docs/evidence/release-v0.2.0.md) | Device, host and real agent matrix |
 
 ## Reading the check
 

@@ -1,6 +1,6 @@
 # Herdr File Actions · project guide
 
-**Active candidate** 0.2.0 · **Host** Herdr App 0.1.21 for macOS · **Previous release** [v0.1.0](https://github.com/Kys75/herdr-file-actions/releases/tag/v0.1.0)
+**Version** [0.2.0](https://github.com/Kys75/herdr-file-actions/releases/tag/v0.2.0) · **Host** Herdr App 0.1.21 for macOS · **Previous release** [v0.1.0](https://github.com/Kys75/herdr-file-actions/releases/tag/v0.1.0)
 
 The [current usage and installation guide](../README.md) describes the implementation on this branch. The v0.1.0 developer preview used a different Command-click gesture. Check the [delivery tracker](../TASKS.md) for measured results, remaining gaps and release status.
 
@@ -9,21 +9,22 @@ The [current usage and installation guide](../README.md) describes the implement
 | Question | Source |
 |---|---|
 | How do I resume work toward the complete product? | [Repository guide](../AGENTS.md), [delivery goal](../GOAL.md) and [current tasks and evidence](../TASKS.md) |
-| How do I use, install or roll back the candidate? | [User guide](../README.md) |
+| How do I use, install or roll back File Actions? | [User guide](../README.md) |
 | What should happen on a file, a folder and empty space? | [Product requirements, revision 2](requirements.md) and [acceptance matrix](requirements.md#compatibility-and-acceptance) |
 | Where should I implement a change? | [Architecture, data contracts and request lifetime](architecture.md) |
 | How do I implement a particular requirement? | [FA-001 through FA-030](technical-design.md) or [look up an ID and its checks](verification.md#traceability-matrix) |
 | How can an enhanced client distinguish a right-click on a file from whitespace? | [Host extension proposal and prototype checks](host-integration.md) |
 | What did the first two prototypes establish? | [Offline GPUI and parser experiments, including controls and rerun instructions](../prototypes/file-actions/README.md) |
-| What still needs to be measured on real machines? | [Baseline probes](verification.md#baseline-probes), [live runs](verification.md#live-runs) and [prototype decisions](verification.md#prototype-decisions) |
-| What does the released code actually do? | [Implementation and host constraints](development.md) |
-| What was tested on macOS and over SSH? | [v0.1.0 acceptance record and gaps](acceptance-v0.1.0.md) |
+| How are checks defined for each requirement? | [Baseline probes](verification.md#baseline-probes), [live runs](verification.md#live-runs) and [prototype decisions](verification.md#prototype-decisions) |
+| What was tested on macOS and over SSH? | [Real machines, shells and interactive producers](evidence/live-matrix.md) |
+| How did the developer preview behave? | [v0.1.0 implementation](development.md) and [its acceptance record](acceptance-v0.1.0.md) |
 | How can I repeat the checks? | [Manual checks](../RECIPE.md#manual-acceptance-checks), [automated tests](../tests/) |
 | Which community mods and older fixes informed the design? | [Research and regression cases](research.md) |
 | Where are the host API, old mouse patch and test sources? | [Offline references and licenses](reference/README.md) |
 
 ## Current build and evidence
 
+- [0.2.0 verification by requirement](evidence/release-v0.2.0.md) and [live matrix](evidence/live-matrix.md)
 - [Desktop contract and source build](../host/README.md)
 - [Path regression results](evidence/parser-regressions.md) and [desktop observations](evidence/desktop-integration.md)
 - [Transfers](evidence/transfer-checks.md), [previews](evidence/preview-checks.md) and [panels and real producers](evidence/panels-and-producers.md)

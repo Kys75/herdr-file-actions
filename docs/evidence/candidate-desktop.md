@@ -9,7 +9,7 @@
 | Executable inside the signed bundle | `c54119675e6fd01d485e139840e563d73a7673b997a87f1a080a2f470dd8bbe9` |
 | Companion patch | `ab7bee232276190aae5961683e6c4c5a8f15e1bdd65964b92b326953b8c11029` |
 
-The desktop app is independently and ad hoc signed. It has no Apple notarization. The first build contained absolute build paths in compiler metadata and was excluded. The remapped rebuild passed a scan of every bundle file for local identifiers, home paths and private fixture markers. The unpacked bundle passed strict deep codesign validation. The original stock app and its CLI link were left in place.
+The desktop app is independently and ad hoc signed. It has no Apple notarization. The first build contained absolute build paths in compiler metadata and was excluded. The remapped rebuild passed the initial checks for home paths and private fixture markers. A [later release scan](release-v0.2.0.md) found a remaining generated source path under a remapped prefix. This W7 build was withheld from publication. The unpacked bundle passed strict deep codesign validation. The original stock app and its CLI link were left in place.
 
 ## Installed results
 

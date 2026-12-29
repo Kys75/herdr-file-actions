@@ -212,7 +212,8 @@ export default class FileActions extends View {
       .on_hover((active,cx)=>{ if (active && this.index!==i) {this.index=i;cx.notify();} })
       .on_click((_e,cx)=>this.choose(key,cx))
       .child(this.choices ? v_flex().flex_1().min_w(0).py(6)
-        .child(div().whitespace_normal().child(label))
+        .child(div().font_semibold().whitespace_normal().child(leaf(label)))
+        .child(div().text_size(12).whitespace_normal().child(label))
         .child(div().text_size(11).text_color(t.muted).child(modifiedLabel(key))) :
         div().truncate().child(label)))));
   }
