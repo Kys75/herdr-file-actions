@@ -4,11 +4,28 @@
 
 ## Current checkpoint
 
+**2026-12-31 · Revision 3 specified, implementation pending.** Start with the [multi-row and selection tests](GOAL.md#starting-point). The [new acceptance matrix](docs/verification.md#revision-3-acceptance) is the active work. Only the documentation has changed. The installed release remains v0.2.0.
+
+| Current work | Build | Automated | Live | Evidence or next action |
+|---|---|---|---|---|
+| M · Agent instruction and visible paths | Open | Open | Open | Verify one effective sentence per authorized profile and observe normal rendered replies separately. |
+| N · Wrapped paths | Open | Open | Open | Add a multi-directory continuation and a competing suffix file. |
+| O · Selection at right-click | Open | Open | Open | Check in-range clicks, backward selections, blank gaps, non-token fragments and stale ranges. |
+| P · Ordinary filenames | Open | Open | Open | Check bare and qualified numeric-leading extensions and internal `@` with negative controls. |
+| Open and recovery | Open | Open | Open | Distinguish no handler on the display Mac from source, transfer, preview and launch failures. |
+| Delivery | Open | Open | Open | Verify regression results, published downloads, running versions and rollback on the deployed desktops. |
+
+Replace each next action with a sanitized evidence link and observed outcome as the work proceeds. A required check that cannot run stays open with its reason. The tables below preserve the v0.2.0 baseline. The existing strict checker reads only those numbered tables.
+
+## Released baseline
+
 - **2026-12-30 · W1–W8 complete for the applicable revision 2 scope.** [Version 0.2.0](https://github.com/Kys75/herdr-file-actions/releases/tag/v0.2.0) is published from [d094698](https://github.com/Kys75/herdr-file-actions/commit/d0946989ab713ef9313d37e21c6ebee7c2476aca). Both archives and the checksum list were downloaded and verified. The installed enhanced application loaded `0.2.0/enhanced` with `main-file-actions-v2`. The [post-release record](docs/evidence/release-v0.2.0.md#release-readback-and-activation) covers installed gestures, rollback, preserved files, session continuity and a background automation limitation.
 - **Verification** The [requirement review](docs/evidence/release-v0.2.0.md) and [live matrix](docs/evidence/live-matrix.md) cover all 30 requirements and seven groups. The strict tracker passed. The release passed 72 Node tests, nine stock view states and the host checks. After rebuilding the desktop to remove workspace paths, 84 physical target checks and 35 live producer checks passed again.
 - **Applicability** Remote Mac Claude Code 2.1.337 failed startup with HTTP 403 and reported signed out. This one interactive combination was waived. The [scope decision](docs/evidence/live-matrix.md#producer-runs) and installation inventory identify the unavailable combinations. All seven available interactive combinations and all four shell sources were exercised.
 
 ## Requirements
+
+These numbered rows record revision 2 as released. See the [active checklist](#current-checkpoint) for revision 3.
 
 **Work** is the primary package. Other packages may supply dependencies. **Build** tracks the production implementation. **Auto** tracks production automated checks. **Live** covers the required real-world cases for that ID. Use `Open`, `Partial` or `Blocked` in any column, `Ready` for a finished build and `Pass` or `Fail` for test outcomes. The initial `Fail` is a known failure reproduced by the extra fixtures on the released parser.
 
@@ -62,6 +79,8 @@ Use the same test states and evidence format. Mark a group Pass only when every 
 | AC-07 | Pass | [results](docs/evidence/release-v0.2.0.md) | Device, host and real agent matrix |
 
 ## Reading the check
+
+A green result on this branch is compatible with every revision 3 item still being open. Review the [new evidence](docs/verification.md#evidence-for-this-release) separately.
 
 - `node scripts/check-goal.mjs` validates the tracker structure, compares the IDs with the PRD and lists open work.
 - `node scripts/check-goal.mjs --strict` also fails until all 30 rows have Ready, Pass, Pass and all seven groups have Pass with evidence links. Run it before release and review the linked records against the candidate.

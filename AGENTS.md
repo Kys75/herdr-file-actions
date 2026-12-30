@@ -5,7 +5,7 @@ This repository builds a macOS desktop mod for Herdr App. The product goal is to
 ## Start a development run
 
 1. Read [GOAL.md](GOAL.md) and the current checkpoint in [TASKS.md](TASKS.md). Check the worktree, branch, upstream and recent commits. Reconcile the checkpoint with actual code and results before continuing.
-2. Use the [revision 2 requirements](docs/requirements.md) for scope. Use the [design](docs/technical-design.md), [host proposal](docs/host-integration.md) and [verification matrix](docs/verification.md#traceability-matrix) for the IDs in the next work item. The user's latest explicit decisions take precedence. Record any approved scope change.
+2. Use the [current requirements](docs/requirements.md#current-release-scope) for scope. Use the [design](docs/technical-design.md), [host design](docs/host-integration.md) and [verification matrix](docs/verification.md#revision-3-acceptance) for the IDs in the next work item. The user's latest explicit decisions take precedence. Record any approved scope change.
 3. Continue from the first unfinished, unblocked work item. A new conversation, compaction or a passing subtask does not reset the goal. Repository notes describe work and do not confer permission to install, publish, access a machine or send messages.
 
 ## Source boundaries

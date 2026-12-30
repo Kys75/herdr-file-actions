@@ -1,8 +1,31 @@
 # Verification plan and evidence
 
-**Scope** [PRD revision 2](requirements.md#compatibility-and-acceptance) · [Technical design](technical-design.md) · [Historical v0.1.0 results](acceptance-v0.1.0.md)
+**Scope** [PRD revision 3](requirements.md#current-release-scope) · [Technical design](technical-design.md) · [v0.2.0 baseline](evidence/release-v0.2.0.md) · [Current tracker](../TASKS.md#current-checkpoint)
 
-The matrix describes the tests needed for revision 2. See the [live matrix](evidence/live-matrix.md) and [requirement tracker](../TASKS.md) for observed results. Stock and patched builds have different gesture support.
+## Revision 3 acceptance
+
+Use the [path cases A–P](requirements.md#path-acceptance-cases-for-fa-021) and [FA/AC matrix](#traceability-matrix) together. Cases M–P and Open recovery are new. The v0.2.0 results establish regression controls only. Use a synthetic project on the source, a separate app home and a dedicated Core session. Use invented names in public fixtures. Keep actual filenames, session identifiers and configuration backups private.
+
+| Change | Controlled verification | Required live observation |
+|---|---|---|
+| M · FA-002, FA-017, AC-07 | In test profiles verify instruction discovery, a repeated setup with no duplicate, and rollback preserving an unrelated edit. Compare a title alone, a real Markdown destination, an OSC 8 file and a standalone path with visible or stripped backticks. | For each applicable Codex, Antigravity CLI and Claude Code profile, record effective rule loading and whether a normal reply shows the complete path. Verify the target after rendering. A title alone must never open a guessed sibling. |
+| N · FA-004–006, FA-021, AC-01, AC-05 | Force soft and hard breaks before and after a slash, mid-directory, inside a long leaf and beside a printed space. Include a second continuation, wide glyphs, a table and adjacent prose. | Hover and right-click each fragment. Compare Copy Path and the opened marker on both local and remote fixtures. Verify no I/O on hover, no partial guess and no change of machine. |
+| O · FA-006, FA-017, FA-020, AC-01, AC-05 | Select forward and backward across rows. Hit a middle fragment that the point parser alone would miss. Move the range or replace a cell, URI or inode before dispatch. | Drag over the complete path and right-click inside it in an unfocused split. The whole file wins. Click a different file and a blank gap outside it. Verify original menu icons, unchanged draft and rejection of stale actions. Repeat the explicit selection command separately. |
+| P · FA-017–021, AC-05 | Test bare and qualified `fixture.3mf`, `pack.7z`, `./runs/rev@2.txt`, a leading mention, literal `%20`, CJK, spaces, parentheses and punctuation. Include email, version, URL and branch text as negative controls. | Verify the chosen original with Copy Path and the bytes of an eligible copy. No opening of a referenced script, accidental archive extraction or invented preview action. |
+| Open · FA-008–009, FA-022, FA-025–027, AC-02, AC-04 | Test missing path, access denial, offline route, failed transfer, blocked launch, no handler, unavailable association query and failed opener separately. Count launches and transfers. | Open a supported file locally and remotely. Test an actual file with no handler on the display Mac. Check the message, Reveal, Copy File and Copy Path without changing defaults, losing a valid copy or redownloading unchanged bytes. |
+
+### Test files and controls
+
+- Put different markers in `./runs/calibration-2026/long-section/cache/result.txt` and `./tion/cache/result.txt`. At 32 columns the first line ends exactly after `long-sec`. Start the next row with five spaces and `tion/cache/result.txt`. Test both automatic recognition and a complete explicit selection. A confirmed whole-path selection must never open the distractor. When unselected evidence admits two genuine interpretations, require a choice. Remove the complete file and verify that its suffix does not silently win.
+- Test narrow and wide panes. Include 32, 49 and 92 display columns in controlled coverage. In live runs record the actual grid width, indentation and break points. At the same width a terminal wrap and a program newline can yield similar pictures. Preserve their separate observations. Treat a display ellipsis that replaced characters as missing information. Never invent the missing text.
+- For the desktop association check, use a harmless sample. If both Macs already handle the engineering format, use a separate unassociated fixture. Query real file URLs on each display Mac, compare source and cache length and SHA-256, then observe the default app or the explicit no-handler result. A nonexistent probe file is inconclusive. Repeat through the menu and Command-click.
+- Verify the same actions through existing Files and Conversation Files rows. Retest the old selection gap, web and program routing, stock fallback, transfers, preview continuity, existing folders, rollback and original terminal identities where affected.
+
+### Evidence for this release
+
+For each applicable agent and source, record rule discovery, the rendered reply, the verified target and the observed desktop action separately. Use a permitted normal reply or an authorized disposable session. No automated chat submissions. A picker, unsubmitted draft or synthetic shell output cannot prove what a model reply renders. A current screen with no OSC 8 metadata tells us only what was observable on that screen. If access or a suitable reply is missing, mark that observation pending and continue independent checks.
+
+Verify each deployed desktop's active process, loaded version, layout, handlers and original sessions after an independent launch. Record real pointer gestures separately from CLI selection or screenshots. On desktops without input permission document the gap. Identify the tested window by the enhanced application's process and active layout. Do not publish private paths, prompts, screen captures or raw logs.
 
 ## Isolated pointer and path experiments
 
@@ -14,11 +37,11 @@ On 2026-12-29 the reviewed revision was [9f35645](https://github.com/Kys75/herdr
 
 | Probe | Reproduction | Observed result and consequence |
 |---|---|---|
-| Soft-wrap space | Call `selectedText` with a wrapped row ending in `实验数据 ` and the next row containing `(1).pdf`. Select from column 0 of the first row through column 6 of the second. | Returned `实验数据(1).pdf`. The interior space is lost. This can select a different sibling. Keep FA-021 open. |
+| Soft-wrap space | Call `selectedText` with a wrapped row ending in `实验数据 ` and the next row containing `(1).pdf`. Select from column 0 of the first row through column 6 of the second. | Returned `实验数据(1).pdf`. The interior space is lost. This can select a different sibling. This was the original FA-021 regression. |
 | Encoded Markdown | Pass `[资料](./设计%20草稿.md)` to `candidates`. | The destination retained `%20`. The decoded path with a space was absent. |
 | Punctuation outside a link | Pass `[资料](./设计 草稿.md)，` to `candidates`. | Removing the final comma did not recover the Markdown destination. |
 | Single binary read | Generate 9 MiB plus 5 bytes locally, including zero and high bytes. Capture `hc exec -- /bin/cat <file>` as bytes with stderr separate. | Exit code 0, source 9,437,189 bytes, stdout 8,388,608 bytes and a truncation warning. An exit code alone cannot prove success. |
-| Chunked binary read | For the same local file use `hc exec -- /bin/dd` with `bs=1048576`, `count=4` and `skip` values 0, 4 and 8. | Lengths 4,194,304, 4,194,304 and 1,048,581. The concatenated SHA-256 matched the source. Remote behavior and performance remain open. |
+| Chunked binary read | For the same local file use `hc exec -- /bin/dd` with `bs=1048576`, `count=4` and `skip` values 0, 4 and 8. | Lengths 4,194,304, 4,194,304 and 1,048,581. The concatenated SHA-256 matched the source. The [later remote runs](evidence/transfer-checks.md) measured this separately. |
 
 Run the existing checks from the repository root with Node 22+ and, for the second command, Herdr App on macOS.
 
@@ -40,7 +63,7 @@ Each row links to the implementation design. The automation and live columns spe
 | [FA-003 Host capability boundary](technical-design.md#fa-003-host-capability-boundary) | AC-07 | Reject absent, malformed or unsupported host contracts without altering old callbacks. | Run with stock and patched hosts and with the extension disabled. List unavailable gestures. |
 | [FA-004 Hover from display cells](technical-design.md#fa-004-hover-from-display-cells) | AC-01 | Hit both columns of a wide glyph. Count process, filesystem and network activity attributable to hover. | Move across visible links and blanks during output. Verify highlighting and no remote work. |
 | [FA-005 Direct Open](technical-design.md#fa-005-direct-open) | AC-01 | Assert one direct Open on a file, normal pass-through for a URL and no Open on plain drag. | Command-click, left-drag and cancel a chooser. Observe the launched document and untouched terminal input. |
-| [FA-006 File-only context menu](technical-design.md#fa-006-file-only-context-menu) | AC-01 | Replay file, gap, padding, scrollback and old-selection hits. Verify exactly one handler. | Right-click file and adjacent whitespace. Check menu items and icons, including program mouse routing. |
+| [FA-006 File-only context menu](technical-design.md#fa-006-file-only-context-menu) | AC-01 | Replay selected paths, outside hits, gaps, padding and scrollback. Verify exactly one handler. | Right-click file and adjacent whitespace. Check menu items and icons, including program mouse routing. |
 | [FA-007 Panel integration](technical-design.md#fa-007-panel-integration) | AC-01, AC-06 | Capture the row location. Reorder rows or change panel generation before choosing. | Compare all three menus. Recheck blank paste, upload, drop and download in Files. |
 | [FA-008 Open](technical-design.md#fa-008-open) | AC-02 | Capture default opener arguments including quotes, spaces and a rejected launcher. | Open a local document and a remote copy. Inspect the document content and default association. |
 | [FA-009 Reveal in Finder](technical-design.md#fa-009-reveal-in-finder) | AC-02 | Check Finder arguments and distinguish a folder from its parent. | Reveal a local and a remote archive. Verify exact selection with no extraction. |
@@ -55,7 +78,7 @@ Each row links to the implementation design. The automation and live columns spe
 | [FA-018 Search in the correct project](technical-design.md#fa-018-search-in-the-correct-project) | AC-05 | Test exact cwd priority, deep matches, nested roots, missing roots and incomplete traversal. | Use a duplicate outside the project. Verify that an incomplete search cannot silently choose a result. |
 | [FA-019 Disambiguation](technical-design.md#fa-019-disambiguation) | AC-05 | Order by modification time, use a stable tie break, then remove a selected row. | Select the older of two full paths and verify the opened item. Cancel a separate attempt. |
 | [FA-020 Changes during output](technical-design.md#fa-020-changes-during-output) | AC-05 | Change a non-target row, target text, hidden URI, cwd and file version independently. | Redraw during the menu and repeat after replacing the file. Require fresh intent only for stale targets. |
-| [FA-021 Parsing and display cells](technical-design.md#fa-021-parsing-and-display-cells) | AC-05 | Run every PRD path case A–L against actual cell data and filesystem candidates. | Click either end of soft and hard breaks, inside table cells and beside punctuation. Verify the exact file. |
+| [FA-021 Parsing and display cells](technical-design.md#fa-021-parsing-and-display-cells) | AC-05 | Exercise A–P against actual cell data and filesystem candidates. | Verify clicks on continuations, explicit selections, special names, neighboring cells and ambiguous forms. |
 | [FA-022 Read-only renderers](technical-design.md#fa-022-read-only-renderers) | AC-03 | Exercise UTF-8, binary, empty, oversized and unsupported inputs. Verify read-only behavior. | Render Markdown and code. Try supported images if offered. Check external fallback without auto-launch. |
 | [FA-023 Registry and nested tabs](technical-design.md#fa-023-registry-and-nested-tabs) | AC-03 | Check registry isolation, tab reuse, sibling closure, delayed activation and explicit split precedence. | Switch between two inner tabs, reopen one, split again, and verify the owning conversation. |
 | [FA-024 Refresh lifecycle](technical-design.md#fa-024-refresh-lifecycle) | AC-03 | Coalesce writes, ignore old completions, cancel watches and recover from a failed load. | Edit, replace and remove a source. Hide and restore the viewer, then reconnect while preserving context. |
@@ -74,7 +97,7 @@ Each row links to the implementation design. The automation and live columns spe
 | AC-02 | A text document, a directory and an archive placeholder on each applicable source. Compare the exact original or verified copy with the opened document or Finder selection. Never use a sensitive document. |
 | AC-03 | A running test task with an unsent draft and two distinct Markdown files. Compare preview placement, rendered content, scroll position and the draft before and after split, switch, update and close. |
 | AC-04 | Distinct binary fixtures below, at and above the agreed confirmation threshold and the 8 MiB transport boundary. Record bytes and independent SHA-256 values. Confirm that declining and failed transfers produce no completed destination. No sent messages. |
-| AC-05 | Use [A–L](requirements.md#path-acceptance-cases-for-fa-021), including two physically different files with and without an interior space. Give them different content. Record the exact resolved file, an intentional error or the explicit chooser outcome. |
+| AC-05 | Use [A–P](requirements.md#path-acceptance-cases-for-fa-021), including two physically different files with and without an interior space. Give them different content. Record the exact resolved file, an intentional error or the explicit chooser outcome. |
 | AC-06 | Two conversations sharing a cwd, another machine with identical paths, two panel contexts and a saved fallback layout. Verify separation, panel behavior and restored sessions. |
 | AC-07 | Combine device, host build and real producer as below. Associate each pass, failure or block with its FA and AC IDs. |
 
@@ -95,7 +118,7 @@ A wrong-file action, a switched machine, an unexpected write-back or a lost draf
 
 ## Prototype decisions
 
-Proposed experiments have explicit stop conditions. The numbers used for experiments are starting points for measurement. Product limits remain open.
+These experiments informed the v0.2.0 baseline. Keep the released limits unless measurements justify a change. See [the release evidence](evidence/release-v0.2.0.md).
 
 | Decision | Prototype | Condition for adopting the design |
 |---|---|---|
@@ -109,4 +132,4 @@ Proposed experiments have explicit stop conditions. The numbers used for experim
 
 ## Sign-off
 
-Record what ran and which branch of the design it exercised. Link any failures to the corresponding matrix row. Distinguish an implementation change, a passing automated check and a passing real workflow. Only close the requirement when its applicable checks have evidence. Preserve the original acceptance record across releases.
+Complete the [active revision 3 checklist](../TASKS.md#current-checkpoint) independently of the revision 2 validator. Record what ran and which branch of the design it exercised. Link any failures to the corresponding matrix row. Distinguish an implementation change, a passing automated check and a passing real workflow. Only close the requirement when its applicable checks have evidence. Preserve the original acceptance record across releases.

@@ -1,23 +1,42 @@
 # Technical design by requirement
 
-**Target** [PRD revision 2](requirements.md) · **Baseline** [v0.1.0](development.md) · **Date** 2026-12-29
+**Target** [PRD revision 3](requirements.md#current-release-scope) · **Baseline** [v0.2.0](evidence/release-v0.2.0.md) · **Date** 2026-12-31
 
-Use this document with the [architecture and data contracts](architecture.md), [optional host extension](host-integration.md) and [test matrix](verification.md). Each numbered section describes the intended implementation. Proposed operations and module boundaries are internal design names. Check the pinned references for the available host commands and hooks.
+Start with the [revision 3 checks](verification.md#revision-3-acceptance). This design extends the existing mod and [desktop protocol](../host/README.md). The other feature contracts remain regression coverage. See [architecture](architecture.md) for request ownership.
+
+## Agent instruction rollout
+
+Use the [single sentence in the PRD](requirements.md#one-agent-instruction) or its approved translation, once per effective user profile. This is a separate setup action on the machine and account **running the agent**. Keep it out of the plugin, installer, project rules and terminal input. File Actions must work with or without the convention.
+
+| Producer | Configuration discovery | Rendering consequence |
+|---|---|---|
+| [Codex CLI](https://learn.chatgpt.com/docs/agent-configuration/agents-md) | Resolve `CODEX_HOME`, normally `~/.codex`. Check the active `AGENTS.override.md` before choosing `AGENTS.md`. Avoid shadowing existing instructions. | [Document links](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/tui/src/terminal_hyperlinks.rs#L227-L295) can support internal clicks without a terminal URI. A separate visible path remains useful. |
+| [Antigravity CLI](https://antigravity.google/docs/rules/) | Inspect active personal rules including `~/.gemini/AGENTS.md`, `~/.gemini/GEMINI.md` and their `~/.gemini/config/` equivalents. Choose one effective source. | A reply may display a path, a link or a filename in prose. An [input suggestion](https://antigravity.google/docs/at-mentions/) can display several columns. |
+| [Claude Code](https://code.claude.com/docs/en/memory) | Check the active user configuration directory, normally `~/.claude`, and the loaded `CLAUDE.md` or user rules. | [Fullscreen and classic displays](https://code.claude.com/docs/en/fullscreen) differ. Output can have indentation, hard row breaks or a shortened label. |
+
+Inventory authorized profiles before writing. Back up affected files privately, preserve existing content, permissions and overrides, and skip an equivalent rule already in effect. Check discovery in a fresh session or via the client's supported inspection command. Repeat setup to check idempotence. Remove only this change on rollback, preserving subsequent user edits. Never restart a working agent to force a reload. Record configuration loading, actual reply appearance and file actions separately.
+
+### What the desktop can observe
+
+These field observations motivated revision 3. They describe the sampled screens and do not certify a fix.
+
+- A Codex reply showed a clickable descriptive title. The observed terminal cells exposed no OSC 8 address. The title and the verified filename differed. The same file could be previewed from its Files row. Keep label clicks and actual visible path clicks separate.
+- Antigravity displayed relative paths in prose and a multi-file edit summary. A bare name elsewhere lacked verified project context. That does not establish failure of qualified paths.
+- Claude Code showed four paths at 92 columns that broke inside a component and continued with five leading spaces and more directories. A previously reported temporary result was unavailable during inspection. Its existence at the original click remains unknown.
+- A source machine and a second Mac's cached engineering file had identical byte counts and SHA-256 digests. Only the source Mac had an associated application. A probe using a nonexistent file was inconclusive. Test eligibility, copying, system opening and embedded preview separately.
 
 ## Where to make each change
 
-Start in the existing code below. Sections FA-001 through FA-030 specify the target changes. Use the [matrix](verification.md#traceability-matrix) to move from an ID to its checks.
-
-| IDs | Current entry points | Main change |
+| IDs | Entry points | Responsibility |
 |---|---|---|
-| FA-001–003 | [Manifest](../mods/file-actions/mod.json), [source adapter](../mods/file-actions/main.js#L15), [link callback](../mods/file-actions/link.js) | Separate stock and enhanced capabilities and preserve origin. |
-| FA-004–007 | [Pointer integration](host-integration.md), [overlay](../mods/file-actions/link.js#L3), [menu](../mods/file-actions/main.js#L162) | Extend the desktop hit event, unify menu inputs and keep blank-space actions. |
-| FA-008–016 | [Availability](../mods/file-actions/main.js#L47), [action dispatcher](../mods/file-actions/main.js#L118) | Add clipboard files and remote directory routing. Dispatch against the captured source. |
-| FA-017–021 | [Candidates and selected cells](../mods/file-actions/paths.js), [inspection](../mods/file-actions/files.js#L2), [verification](../mods/file-actions/main.js#L41) | Preserve exact spans and implement bounded search, sorting and stale-target checks. |
-| FA-022–024 | [Read-only viewer](../mods/file-actions/main.js#L106), [split handling](../mods/file-actions/main.js#L128) | Add viewer ownership, inner tabs, refresh and disposal. |
-| FA-025–027 | [Transfer script](../mods/file-actions/files.js#L48), [external actions](../mods/file-actions/main.js#L142) | Separate cache and download destinations. Add limited reads, confirmation, progress and publication checks. |
-| FA-028 | [Source data](../mods/file-actions/main.js#L15), [host panel buttons](https://github.com/herdrdev/herdr-app/blob/4e6c8b3b3a146925aeae9069d4c06d328c2c44a1/defaults/mods/sheet-tabs/main.js#L372-L373) | Add an isolated conversation list and a personal layout adapter. |
-| FA-029–030 | [Installation](../README.md#install-in-a-personal-layout), [test suites](../tests/), [manual recipe](../RECIPE.md#manual-acceptance-checks) | Verify coexistence, rollback and live outcomes on supported targets. |
+| FA-001–003 | [Source binding](../mods/file-actions/source.js), [link callback](../mods/file-actions/link.js) | Keep the original source through asynchronous work. |
+| FA-004–007 | [Recognizer](../mods/file-actions/pointer.js), [popup](../mods/file-actions/main.js), [desktop patch](../host/herdr-app-0.1.21.patch) | Determine selection membership at the click before reducing input to a token. |
+| FA-008–016 | [Actions](../mods/file-actions/actions.js), [OS and source calls](../mods/file-actions/io.js) | Distinguish application availability from launch and transfer outcomes. |
+| FA-017–021 | [Paths](../mods/file-actions/paths.js), [inspection](../mods/file-actions/files.js), [revalidation](../mods/file-actions/io.js) | Verify complete paths including ambiguous joins and unusual names. |
+| FA-022–024 | [Viewer](../mods/file-actions/viewer.js), [reader](../mods/file-actions/preview.js) | Preserve renderer limits and external actions. |
+| FA-025–027 | [Transfers](../mods/file-actions/transfer.js), [popup](../mods/file-actions/main.js) | Keep verified copies safe and attribute failures to the right stage. |
+| FA-028 | [Conversation Files](../mods/file-actions/panels.js), [Files adapter](../adapters/files-bridge.js) | Preserve row identity, transfer controls and terminal boundaries. |
+| FA-029–030 | [Installation](../scripts/install.mjs), [tests](../tests/), [live checks](verification.md#live-runs) | Verify coexistence, rollback and actual outcomes. |
 
 ## Platform and input
 
@@ -35,7 +54,7 @@ Treat missing machine information differently from an explicit local source. Rej
 
 ### FA-003 Host capability boundary
 
-Implement the [pointer prototype](host-integration.md) against a pinned 0.1.21 checkout in a separate build. Probe for the proposed contract version before enabling it. Use only supported, optional fields on enhanced builds. A stock client keeps the standard terminal menu, recognized links, selection fallback and file-row actions. Document precisely which mouse cases require the extension.
+Start from the [shipped v1 patch](../host/README.md) against the pinned 0.1.21 checkout. Check for a public API that provides equivalent hit and selection data first. If necessary, add [selection support](host-integration.md#selection-at-right-click) in a separate build. A stock client keeps the standard terminal menu, recognized links, selection fallback and file-row actions. Document which mouse cases require the extension.
 
 The [released API](reference/herdr-app-0.1.21/herdr.d.ts#L495-L525) has neither a cell index on the popup target nor an anchor validation method. A terminal-wide candidate list cannot satisfy FA-006. Do not change Core or individual agent launch commands to emulate this event.
 
@@ -55,7 +74,9 @@ A link handler has [30 seconds to answer](https://github.com/herdrdev/herdr-app/
 
 Route a claimed pointer hit into `openOverlay` with an immutable request ID. Keep the native menu for whitespace, prose and non-file targets. Respect explicit program mouse routing. For an ambiguous name, open the chooser first and retain the original menu intent. Missing files produce a clear error. Never display pane split, zoom or close controls in the file menu.
 
-Use the [host decision table](host-integration.md#invalidations-and-fallbacks) to handle delayed callbacks, a moved pointer and changing terminal text. The menu's command target is the captured hit, even when an earlier text selection remains visible.
+In v0.2.0 the presence of `p.link` in [the popup](../mods/file-actions/main.js) skips `selectionRequest`. Consulting the current selection after a failed lookup would also miss fragments that never opened the popup. Decide at the originating view's right-click. See [selection at right-click](host-integration.md#selection-at-right-click).
+
+For an in-range click on plain file text, capture one complete path, including supported multi-row selections. Use the same bounded reconstruction for the palette. Reject an ambiguous or stale selected range without retrying a substring. An unrelated selection has no effect. Preserve explicit link destinations, program routing, native gaps and direct Command-click.
 
 ### FA-007 Panel integration
 
@@ -65,13 +86,17 @@ Leave the empty panel's Paste here, normal click, paste shortcut and drag target
 
 ## Actions
 
-Use one availability function derived from [the current action list](../mods/file-actions/main.js#L47-L64). Inputs are the target kind, origin, preview support, user intent, source pane and available capabilities. Return ordered English labels with stable action IDs. Re-evaluate eligibility on activation. A change while the menu is open cancels the old choice. Never apply it to the next row.
+Use [the common action list](../mods/file-actions/actions.js). Inputs are the target kind, origin, preview support, user intent, source pane and available capabilities. Return ordered English labels with stable action IDs. Re-evaluate eligibility on activation. A change while the menu is open cancels the old choice. Never apply it to the next row.
 
 ### FA-008 Open
 
 For an eligible local document, pass the verified absolute path as one argument to `/usr/bin/open`. For a remote document, call the temporary-copy flow in FA-025 first. Preserve the original extension. Respect Launch Services and keep the default association unchanged. A successful command means the launch request was accepted. Live tests also inspect the opened document.
 
 Recheck file type, permissions and launch policy at use. Keep restrictions on executable files, application bundles and launcher types. Do not follow a substituted symlink. Only an explicit Open action or its Command-click equivalent may send an archive to a default app. A blocked or unassociated file retains safe actions and an explanation.
+
+The current `command` helper collapses launch failures into one string. Preserve a bounded reason from the OS adapter. On failure, query Launch Services or `NSWorkspace` for the **actual verified file URL on the display Mac**. A nonexistent example path can return no handler even for a supported type. Distinguish a confirmed absent application from a failed query, a launch refusal and a missing or changed copy. Never dispatch a second Open to diagnose the first.
+
+Keep the verified copy available after launch failure. A user-requested Reveal or Copy File may reuse it after normal identity and freshness checks. Copy Path still returns the source path. Do not auto-reveal, set a default application, install a viewer or introduce a new preview engine. Keep [recovery actions](#fa-027-failures-and-recovery) accessible after both direct Open and menu Open.
 
 ### FA-009 Reveal in Finder
 
@@ -120,11 +145,9 @@ When no direct destination exists, accept the text only if it is an unambiguous 
 ### FA-018 Search in the correct project
 
 1. Expand `~/` on the source machine. Join a relative input to the originating cwd. A relative path without a trustworthy cwd needs a full path. Keep whitespace and case. Check literal candidates in priority order.
-2. Only a missing **bare filename** is eligible for recursive lookup. A missing explicit path is an error. Prefer an explicitly established project folder containing the cwd. Otherwise probe the enclosing worktree with a read-only Git top-level lookup on that machine. Respect nested repositories and linked worktrees. A generic home space, filesystem root or unknown project cannot authorize a broad search.
+2. Only a missing **bare filename** is eligible for recursive lookup. Keep the [existing bounded worktree search](../mods/file-actions/files.js), including nested and linked worktrees. A missing explicit path, a generic home space or an unknown project cannot authorize a broad scan. This release adds no new search roots or similarity matching.
 3. Walk the chosen root for an exact basename. Do not follow directory symlinks or traverse outside the verified root. Use a fixed helper with separate arguments and lossless path records. Return machine, absolute path, kind, size and source modification time. Cap time, visited entries, output bytes and results. Stop on cancellation.
 4. Distinguish zero, unique, multiple and incomplete results. A truncated result set, permission gap or timed-out scan cannot justify automatic Open. Offer explicit candidates marked incomplete or request a full path. Never escalate privileges. Tune the budgets using the [search probe](verification.md#prototype-decisions).
-
-The existing [one-level search](../mods/file-actions/files.js#L24-L33) is a baseline for direct matches. Recursive project search is new work.
 
 ### FA-019 Disambiguation
 
@@ -134,7 +157,7 @@ When the list appears, Enter or a click selects a visible candidate. Esc cancels
 
 ### FA-020 Changes during output
 
-Validate two independent things. A host anchor checks the rendered target, including an invisible URI. A filesystem stamp checks the selected file. Snapshot these before showing the final action list and recheck before an external effect. For a panel use the row and source generation. For explicit selection compare the saved logical cells if the view still has them.
+Validate two independent things. A host anchor checks the rendered target, including an invisible URI. A filesystem stamp checks the selected file. Snapshot these before showing the final action list and recheck before an external effect. For a panel use the row and source generation. For a claimed selection verify the original view, endpoints, selected cells, row breaks and any destination. Loss of that evidence invalidates the request.
 
 A global frame counter may change while the target stays valid. Re-evaluate the affected span. Ignore unrelated updates. If the terminal, pane binding, cwd, visible text, URI or verified file changed, abort the pending action with **The target changed. Select it again.** A new preview refresh is a separate operation with the rules in FA-024. Stock link callbacks lack a rendered-span anchor. Track that limitation in the results.
 
@@ -153,8 +176,17 @@ Keep a map from each recognized text range to its original row and display colum
 | J | Decode a URI or encoded Markdown destination once. Preserve literal percent text in ordinary paths. Reject malformed escapes, control characters, encoded separators and foreign file authorities. Never use a URI host to switch machines. |
 | K | Keep the exact filename before trying `:line`, `:line:column` or `#Lline` suffixes. Store coordinates separately. Never pass suffix text as an opener option. |
 | L | Strip matching Markdown backticks around the target, keeping interior punctuation. An incomplete span cannot authorize a guessed path. |
+| M | Recognize a complete path with or without visible backticks. Keep actual OSC 8 and Markdown destinations authoritative. A title cannot supply a missing URI. |
+| N | Use one bounded join algorithm for clicks and selections. Allow a continuation to contain slashes. Carry the full span mapping through source verification. |
+| O | Compare the hit cell and selection in the same terminal grid. Normalize backwards endpoints. Keep both the pointer anchor and the selected range until dismissal. |
+| P | Accept extensions beginning with digits such as `.3mf` and `.7z`, including bare names. Keep literal internal `@` in paths. Preserve the literal-first order for leading `@` mentions and exclude email addresses, URLs, version numbers and terminal addresses. |
 
-The existing [selection and candidate functions](../mods/file-actions/paths.js) fail specific boundary cases. Keep the [recorded probes](verification.md#baseline-probes) as regression targets.
+#### Reconstructing a visible path
+
+1. In [pointer.js](../mods/file-actions/pointer.js), retain a map to actual display cells. Join soft wraps without removing printed spaces. For hard breaks consider only contiguous rows consistent with the same reference or table column. The current `rooted.test(right.text)` veto rejects valid continuations such as `unit/logs/run.txt`. A slash alone cannot establish a new target.
+2. Use edge geometry, repeated indentation and explicit selection boundaries as evidence. Exclude bullets, surrounding prose and adjacent cells. Preserve plausible space-bearing variants where the break is ambiguous. Keep recognition bounded by rows, cells and input length. A clipped sample needs a full selection or a clear error.
+3. Preserve the original rows and break types until after selection validation. [selectedText](../mods/file-actions/paths.js) currently rejects every hard break. Never concatenate arbitrary selected lines. A range containing multiple files, a web target or a truncated name cannot authorize a guessed join.
+4. After a click, inspect credible complete spellings on the captured source. Check the literal path first. Deduplicate by source and absolute path. For multiple valid reconstructions use FA-019. Never allow a surviving basename or a missing joined target to redirect to an unrelated sibling. Revalidate before acting.
 
 ## Viewers
 
@@ -223,11 +255,15 @@ The UI maps bounded error classes to English messages. Do not show raw command l
 
 | Condition | Example UI | Effect |
 |---|---|---|
-| Unknown root, no file or insufficient evidence | **Select the full path.** | Keep the source visible. No broad scan. |
+| Unknown root or insufficient path evidence | **Select one complete file path.** | Identify the missing context. No broad scan. |
+| Exact file absent on a reachable source | **File not found on the source machine.** | Check spelling and location. Do not assert deletion without evidence. |
 | Ambiguous results | **Choose a file** | Require selection or cancellation. |
 | Stale span, replaced file or source switch | **The target changed. Select it again.** | Discard the captured request. |
-| Unreadable source or disconnected machine | **Cannot read this file. Check access and retry.** | Disable stale external actions. No privilege changes. |
-| Unsafe launch or missing association | **Cannot open this file.** | Offer eligible Reveal or Copy Path actions. |
+| Permission denied | **Cannot read this file. Check access and retry.** | No privilege changes. |
+| Disconnected source | **Source unavailable. Reconnect and retry.** | No local substitution or stale copy. |
+| Unsafe launch | **Opening this file is blocked.** | Keep only eligible safe actions. |
+| Verified file, no associated application | **macOS could not find an application for this file.** | Offer eligible Reveal in Finder, Copy File and Copy Path. |
+| Application launch failed or reason unknown | **macOS could not open this file. Try Reveal in Finder.** | Keep the verified copy. Never claim the transfer failed without evidence. |
 | Transfer failed or incomplete | **Download incomplete. Retry.** | Preserve previous files. No open, reveal or clipboard update. |
 | Unsupported preview | **Preview unavailable.** | Leave safe external actions available. |
 | Clipboard unavailable | **Could not copy the file.** | Explain the failure without sending content to another app. |
