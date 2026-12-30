@@ -13,6 +13,7 @@ const effects=()=>{
     verify:async ()=>log.push(["verify"]),
     exec:async (...args)=>{log.push(["exec",...args]);return "45";},
     fetch:async (f,permanent)=>{log.push(["fetch",permanent]);return "/copy/data.md";},
+    checkCopy:async path=>log.push(["check",path]),
     pin:async (...args)=>log.push(["pin",...args]),
     preview:async (...args)=>log.push(["viewer",...args]),
     folder:async (...args)=>log.push(["folder",...args])
@@ -38,7 +39,7 @@ test("Open and Reveal are separate argv calls, archives never launch on Reveal",
     const {log,ops}=effects();
     const f={...file,path:file.path+".rar"};
     await dispatch(action,f,local,ops);
-    assert.deepEqual(log,[["verify"],["exec","/usr/bin/open",[...prefix,f.path],"Cannot "+(action==="open"?"open this file. Try Reveal in Finder.":"reveal this item. Check Finder and retry.")]]);
+    assert.deepEqual(log,[["verify"],["exec","/usr/bin/open",[...prefix,f.path],action==="open"?"macOS could not open this file. Try Reveal in Finder.":"Cannot reveal this item. Check Finder and retry."]]);
   }
 });
 
@@ -89,4 +90,43 @@ test("cache cleanup cannot evict a remote copy still held by an external app or 
     await dispatch(action,file,remote,ops);
     assert.ok(log.some(([name,path,owner])=>name==="pin" && path==="/copy/data.md" && owner===null));
   }
+});
+
+test("Open: diagnose only the actual display file after one failed launch",async ()=>{
+  for(const source of [local,remote]) for(const result of ["none","available","unknown","missing","error"]) {
+    const {ops,log}=effects();
+    const f={...file,path:"/project/unsupported.3mf"};
+    const actual=source===local?f.path:"/copy/unsupported.3mf";
+    let launches=0,queries=0,fetches=0;
+    ops.fetch=async()=>{fetches++;return actual;};
+    ops.exec=async (program,args)=>{
+      assert.equal(args.at(-1),actual);
+      if (program==="/usr/bin/open") { launches++;throw Error("private diagnostic"); }
+      assert.equal(program,"/usr/bin/osascript");
+      assert.match(args[3],/URLForApplicationToOpenURL/);
+      queries++;
+      if (result==="error") throw Error("private query");
+      return result+"\n";
+    };
+    const reason=result==="none"?/could not find an application/:result==="missing"?/changed|no longer available/:/macOS could not open/;
+    await assert.rejects(dispatch("open",f,source,ops),reason);
+    assert.equal(launches,1);
+    assert.equal(queries,1);
+    assert.equal(fetches,source===local?0:1);
+    if(source===remote) assert.ok(log.some(([name,path,owner])=>name==="pin" && path===actual && owner===null));
+    for(const id of ["reveal","copy","copyFile"]) assert.ok(actions(f,source).some(([,key])=>key===id));
+    assert.ok(!actions(f,source).some(([,key])=>key==="preview"));
+  }
+});
+
+test("Open: no association diagnosis for transfer, policy or stale failures",async ()=>{
+  for(const failure of ["Source unavailable.","Cannot read this file.","Download incomplete."]) {
+    const {ops,log}=effects();
+    ops.fetch=async()=>{throw Error(failure);};
+    await assert.rejects(dispatch("open",file,remote,ops),{message:failure});
+    assert.deepEqual(log,[["verify"]]);
+  }
+  const {ops,log}=effects();
+  await assert.rejects(dispatch("open",{...file,path:"/tmp/tool.command"},local,ops),/blocked/);
+  assert.deepEqual(log,[]);
 });

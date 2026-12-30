@@ -4,11 +4,14 @@ import { changed, checkOrigin, assertContext, sourceExec } from "./source.js";
 
 const access="Cannot read this file. Check access and retry.";
 export async function command(program,args,message,options) {
+  const failure=new Error(message || access);
   try {
     const result=await host.exec(program,args,options);
     if (result.code===0) return result.stdout;
+    if (program==="/usr/bin/open" && args.length===1)
+      failure.blocked=/NSOSStatusErrorDomain Code=-10826\b/.test(result.stderr || "");
   } catch {}
-  throw new Error(message || access);
+  throw failure;
 }
 
 export async function inspect(source,paths,batch=false) {

@@ -4,18 +4,18 @@
 
 ## Current checkpoint
 
-**2026-12-31 · Revision 3 specified, implementation pending.** Start with the [multi-row and selection tests](GOAL.md#starting-point). The [new acceptance matrix](docs/verification.md#revision-3-acceptance) is the active work. Only the documentation has changed. The installed release remains v0.2.0.
+**2026-12-31 · Revision 3 in progress.** The installed release is v0.2.0. The [revision 3 matrix](docs/verification.md#revision-3-acceptance) requires new evidence on the candidate.
 
 | Current work | Build | Automated | Live | Evidence or next action |
 |---|---|---|---|---|
-| M · Agent instruction and visible paths | Open | Open | Open | Verify one effective sentence per authorized profile and observe normal rendered replies separately. |
-| N · Wrapped paths | Open | Open | Open | Add a multi-directory continuation and a competing suffix file. |
-| O · Selection at right-click | Open | Open | Open | Check in-range clicks, backward selections, blank gaps, non-token fragments and stale ranges. |
-| P · Ordinary filenames | Open | Open | Open | Check bare and qualified numeric-leading extensions and internal `@` with negative controls. |
-| Open and recovery | Open | Open | Open | Distinguish no handler on the display Mac from source, transfer, preview and launch failures. |
-| Delivery | Open | Open | Open | Verify regression results, published downloads, running versions and rollback on the deployed desktops. |
+| M · Agent instruction and visible paths | Ready | Pass | Partial | [Profile checks](docs/evidence/revision-3.md#profile-checks) and [six real agent inputs](docs/evidence/revision-3.md#agent-coverage-still-open). Verify normal replies on the remaining profiles. Remote Mac Antigravity requires sign-in. |
+| N · Wrapped paths | Ready | Pass | Pass | [Four sources](docs/evidence/revision-3.md#terminal-and-panel-results) preserved the complete path and refused a missing join. |
+| O · Selection at right-click | Ready | Pass | Pass | [Range tests](docs/evidence/revision-3.md#terminal-and-panel-results) covered two directions, an unfocused split, a stale selection and native gaps on the first display. The second display used selection commands. |
+| P · Ordinary filenames | Ready | Pass | Pass | [Filename checks](docs/evidence/revision-3.md#desktop-matrix) verified actual source paths and bytes. |
+| Open and recovery | Ready | Pass | Pass | [Both display Macs](docs/evidence/revision-3.md#display-mac-transfers-and-recovery) distinguished their own handler availability. Failed launches retained safe actions. |
+| Delivery | Ready | Pass | Partial | [Candidate checks](docs/evidence/revision-3.md#desktop-matrix) passed. Publish, download, compare and activate both desktops. |
 
-Replace each next action with a sanitized evidence link and observed outcome as the work proceeds. A required check that cannot run stays open with its reason. The tables below preserve the v0.2.0 baseline. The existing strict checker reads only those numbered tables.
+The [physical input limitation on the second display](docs/evidence/revision-3.md#display-mac-transfers-and-recovery) and [missing normal replies](docs/evidence/revision-3.md#agent-coverage-still-open) are independent of the release checks. The tables below preserve the v0.2.0 baseline. The existing strict checker reads only those numbered tables.
 
 ## Released baseline
 

@@ -1,4 +1,4 @@
-import { markdownAt } from "./pointer.js";
+import { markdownAt, selectedReference, excluded } from "./pointer.js";
 
 const punctuation = /[,.;!?，。！？；、]+$/u;
 const invalid = /[\x00-\x1f\x7f]/;
@@ -24,6 +24,7 @@ export function candidates(raw,explicit=false) {
   const out=[];
   if (!md && !uri && !explicit) {
     const bare=path.replace(punctuation,"");
+    if (excluded(bare)) throw new Error("Select one complete file path.");
     if (bare.startsWith("`")) {
       const match=bare.match(/^(`+)([^`]+)\1$/);
       if (!match) throw new Error("Select the complete path.");
@@ -32,7 +33,7 @@ export function candidates(raw,explicit=false) {
       out.push(path);
       path=bare;
       // Agent drafts commonly prefix completed file references with @.
-      if (path.startsWith("@") && !path.slice(1).includes("@")) path=path.slice(1);
+      if (path.startsWith("@")) path=path.slice(1);
       if (path.length>2 && ['""',"''","“”","「」","()","（）","<>"].includes(path[0]+path.at(-1)))
         path=path.slice(1,-1);
     }
@@ -63,24 +64,8 @@ export async function resolveReference(ref,lookup) {
   }
   return [...results.values()].sort((a,b)=>b.modified-a.modified || (a.path<b.path?-1:1));
 }
-export function selectedText(rows, selection) {
-  let {start:a,end:b} = selection;
-  if (a.row > b.row || (a.row === b.row && a.col > b.col)) [a,b] = [b,a];
-  if (rows.length !== b.row-a.row+1) throw new Error("Select the path again.");
-  return rows.map(({cells,wrapped}, i) => {
-    if (i < rows.length-1 && !wrapped) throw new Error("Select a single logical line.");
-    let col = 0, result = "", padding = "";
-    for (const {text,wide} of cells) {
-      const last = col + (wide ? 1 : 0);
-      if ((i > 0 || last >= a.col) && (i < rows.length-1 || col <= b.col)) {
-        // An unwritten cell has text "". A printed space is a real filename character.
-        if (text === "") padding += " ";
-        else { result += padding + text; padding = ""; }
-      }
-      col = last + 1;
-    }
-    return result;
-  }).join("");
+export function selectedText(rows,selection) {
+  return selectedReference(rows,selection).raw;
 }
 
 export function canOpen(path) {

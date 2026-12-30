@@ -147,6 +147,40 @@ export default class TestView extends View {
         write(cx,&format!("\x1b[8;1H{}实验数据 (1).pdf"," ".repeat(cols as usize-9)));
         check(cx,cols-8,7,Some("实验数据 (1).pdf"));
         check(cx,2,8,Some("实验数据 (1).pdf"));
+        // Selection takes priority even when the clicked word has no token.
+        write(cx,"\x1b[10;1Hodd sample.3mf    other.7z\r\n./runs/calibration-2026/long-sec\r\n     tion/cache/result.txt");
+        let select = |cx:&mut VisualTestContext, a:(i32,i32), b:(i32,i32)| {
+            pane.update(cx, |t,c| {
+                t.selection_command("terminal.select", &json!({"at":{"row":a.0,"col":a.1},"to":{"row":b.0,"col":b.1}}),c).unwrap();
+            });
+            draw(cx);
+        };
+        select(cx,(9,0),(9,13));
+        for x in [0,3,6,13] { check(cx,x,9,Some("odd sample.3mf")); }
+        check(cx,15,9,None);
+        check(cx,19,9,Some("other.7z"));
+        for (a,b) in [((10,0),(11,25)),((11,25),(10,0))] {
+            select(cx,a,b);
+            for (x,y) in [(1,10),(8,11)] {
+                check(cx,x,y,Some("./runs/calibration-2026/long-section/cache/result.txt"));
+            }
+            check(cx,2,11,None);
+        }
+        click(cx,7,11,MouseButton::Right,Default::default());
+        let claimed=current(cx);
+        let token=claimed.props["pointer"]["anchor"].as_str().unwrap();
+        assert_eq!(claimed.props["link"]["selected"],true);
+        assert_eq!(claimed.props["link"]["alternatives"],json!([]));
+        write(cx,"\x1b[14;1Hprogress");
+        assert!(pane.update(cx,|t,_| t.check_pointer(token)));
+        select(cx,(10,0),(11,24));
+        assert!(!pane.update(cx,|t,_| t.check_pointer(token)));
+        close(cx);
+        check(cx,7,11,None);
+        select(cx,(9,0),(9,13));
+        validate(cx,9,&[("\x1b[10;7H\x1b]8;;file:///other\x1b\\sample.3mf\x1b]8;;\x1b\\",false)]);
+        check(cx,6,9,Some("file:///other"));
+        pane.update(cx,|t,c| t.clear_selection(c));
         cx.simulate_scale_factor_change(2.0);
         cx.simulate_resize(gpui::size(gpui::px(910.),gpui::px(540.)));
         draw(cx);

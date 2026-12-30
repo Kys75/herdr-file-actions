@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { fetchFile, copyLease, sweep, CHUNK, LARGE } from "../mods/file-actions/transfer.js";
+import { fetchFile, checkCopy, copyLease, sweep, CHUNK, LARGE } from "../mods/file-actions/transfer.js";
 
 const execAsync=promisify(execFile);
 const sha=b=>createHash("sha256").update(b).digest("hex");
@@ -173,4 +173,21 @@ test("an uncertain external lease survives later clipboard changes",async t=>{
   utimesSync(join(a,"../..",".ready"),old,old);
   await sweep(ops,85);
   assert.ok(existsSync(a));
+});
+
+test("failed launch recovery reuses verified bytes, detects replacement, keeps previous copy",async t=>{
+  const {get,ops,results,content}=setup(t);
+  const path=await get();
+  await copyLease(ops,path,null);
+  await checkCopy(ops,path);
+  assert.equal(await get(),path);
+  assert.deepEqual(results,[0,content.length]);
+  writeFileSync(path,Buffer.alloc(content.length,1));
+  await assert.rejects(checkCopy(ops,path),/local copy changed/);
+  const next=await get();
+  assert.notEqual(next,path);
+  assert.deepEqual(readFileSync(next),content);
+  assert.deepEqual(readFileSync(path),Buffer.alloc(content.length,1));
+  rmSync(next);
+  await assert.rejects(checkCopy(ops,next),/local copy changed/);
 });

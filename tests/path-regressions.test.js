@@ -116,3 +116,41 @@ test("I, K and L: broken links stay broken, literal line suffixes and punctuatio
     assert.equal(readFileSync(f.path,"utf8"),body);
   }
 });
+
+test("N/O: a hard break inside a directory cannot redirect to an existing suffix",async t=>{
+  const {save,resolve,cwd}=project(t);
+  const left="./runs/calibration-2026/long-sec",right="tion/cache/result.txt";
+  const rows=[left,"     "+right+"   x"].map(s=>({cells:[...s].map(text=>({text,wide:false})),wrapped:false}));
+  const start={row:0,col:0},end={row:1,col:4+right.length};
+  const full=left+right;
+  save(full,"complete");
+  save(right,"suffix");
+  const hit=(row,col,selection)=>recognize({version:1,phase:"context",columns:32,rows,row,col,selection});
+  const bodies=async ref=>(await resolve(ref)).map(f=>readFileSync(f.path,"utf8")).sort();
+  const ranges=[{start,end},{start:end,end:start}];
+  for (const selection of ranges) assert.equal(hit(1,27,selection),null);
+  for (const [row,col] of [[0,8],[1,7]]) {
+    assert.deepEqual(await bodies(hit(row,col)),["complete","suffix"]);
+    for (const selection of ranges) {
+      assert.deepEqual(await bodies(hit(row,col,selection)),["complete"]);
+      assert.equal(selectedText(rows,selection),full);
+    }
+  }
+  rmSync(join(cwd,full));
+  await assert.rejects(resolve(hit(1,8)),/line break/);
+  await assert.rejects(resolve(hit(1,8,ranges[0])),/line break/);
+});
+
+test("P: bare, qualified and mention spellings resolve literal files with distinct bytes",async t=>{
+  const {save,resolve}=project(t);
+  for (const path of ["part.3mf","data.7z","@rack@2.txt","rack@2.txt","runs/rev@2.txt","图纸/样品 (2).md","literal%20.txt","literal .txt"]) save(path,path);
+  for (const raw of ["part.3mf","./part.3mf","data.7z","./data.7z","@rack@2.txt","rack@2.txt","./runs/rev@2.txt","./图纸/样品 (2).md","literal%20.txt"]) {
+    const rows=[{cells:[...raw].map(c=>[c,1])}];
+    const [f]=await resolve(recognize({version:1,rows,row:0,col:2,columns:49}));
+    assert.equal(readFileSync(f.path,"utf8"),raw.replace(/^\.\//,""));
+  }
+  for (const raw of ["foo@host.org","feature/latest","1.2.3","demo/t9","./a/…/missing.txt"]) {
+    save(raw,"wrong");
+    await assert.rejects(resolve({raw}));
+  }
+});

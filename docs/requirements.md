@@ -1,14 +1,14 @@
 # Herdr File Actions — Product requirements
 
-**Revision 3 · 2026-12-31 · Reliable file paths in new terminal replies · Implementation pending**
+**Revision 3 · 2026-12-31 · Reliable file paths in new terminal replies · [Verification status](../TASKS.md#current-checkpoint)**
 
-[Using v0.2.0](../README.md#use) · [Released evidence](evidence/release-v0.2.0.md) · [Revision 2](https://github.com/Kys75/herdr-file-actions/blob/82631fd/docs/requirements.md) · [Current work](../TASKS.md#current-checkpoint)
+[Using v0.3.0](../README.md#use) · [Released evidence](evidence/release-v0.2.0.md) · [Revision 2](https://github.com/Kys75/herdr-file-actions/blob/82631fd/docs/requirements.md) · [Current work](../TASKS.md#current-checkpoint)
 
 ## Current release scope
 
 The user receives an ordinary file in a new Codex, Antigravity CLI or Claude Code reply. They can see its actual path, right-click any part of it, or Command-click to open the right file. If automatic recognition misses, they can select the complete path and right-click inside it. When opening fails, they know what failed and what they can still do.
 
-The next release adds one output convention and four required improvements to v0.2.0. The existing FA and AC numbers remain stable. Unchanged behavior remains regression coverage.
+Version 0.3.0 adds one output convention and four required improvements to v0.2.0. The existing FA and AC numbers remain stable. Unchanged behavior remains regression coverage.
 
 | Change | Observable outcome | Contract |
 |---|---|---|

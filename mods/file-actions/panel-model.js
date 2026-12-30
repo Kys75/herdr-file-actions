@@ -45,9 +45,9 @@ export function fileFilter(file,query,type) {
   return type==="All" || type===kind;
 }
 
-export async function scanVisible(source,rows,links,lookup,home=null) {
+export async function scanVisible(source,rows,links,lookup,home=null,columns) {
   const marked=links.map(([raw,y,a,b])=>({raw,explicit:true,spans:[[y,a,b]]}));
-  const plain=references(rows,48).filter(ref=>!ref.alternatives &&
+  const plain=references(rows,48,columns).filter(ref=>!ref.alternatives &&
     !ref.spans.some(([r,x,z])=>links.some(([,y,a,b])=>r===y && x<b && z>a)));
   const all=[...plain,...marked].sort((a,b)=>a.spans[0][0]-b.spans[0][0] || a.spans[0][1]-b.spans[0][1]);
   const paths=new Set(), groups=[];

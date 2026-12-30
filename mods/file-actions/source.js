@@ -1,4 +1,4 @@
-import { selectedText } from "./paths.js";
+import { selectedReference } from "./pointer.js";
 
 export const changed = "The target changed. Select it again.";
 const offline = "The source machine is unavailable. Reconnect and try again.";
@@ -16,13 +16,16 @@ function instance(host,source) {
   return JSON.stringify([t.created_ms,t.pid,(t.program?.agent || t.report?.app)?t.foreground?.pid:null,t.report?.app || t.program?.key,t.labels?.["file-actions.conversation"] ?? null]);
 }
 
-function selectionText(host,terminal,range) {
+function selectionEvidence(host,terminal,range) {
   const {start,end}=range;
   const count=Math.abs(start.row-end.row)+1;
-  if (count>128) throw new Error("Select one file path.");
+  if (count>65) throw new Error("Select one complete file path.");
   const view=host.terminalRows(terminal,Math.min(start.row,end.row),count);
-  if (!view) invalid();
-  return selectedText(view.rows,range);
+  if (!view || view.rows.length!==count) invalid();
+  const destination=selectedDestination(host,terminal,range);
+  const columns=view.rows[0].cells.reduce((n,c)=>n+(c.wide?2:1),0);
+  const link=selectedReference(view.rows,range,columns,destination);
+  return {link,evidence:JSON.stringify([link,view.rows.map(r=>r.wrapped)])};
 }
 
 function selectedDestination(host,terminal,range) {
@@ -48,11 +51,10 @@ export function selectionRequest(host) {
   const f=host.focused();
   if (!f?.selection || !f.terminal) throw new Error("Select a file path in a terminal first.");
   const machine=host.spaces().find(s=>s.id===f.space)?.machine;
-  const raw=selectionText(host,f.terminal,f.selection);
+  const range={start:{...f.selection.start},end:{...f.selection.end}};
+  const {link,evidence}=selectionEvidence(host,f.terminal,range);
   const source=capture(host,{...f,machine});
-  const destination=selectedDestination(host,f.terminal,f.selection);
-  const link=destination ? {raw:destination,explicit:true} : {raw};
-  return {link,source:{...source,selection:{range:f.selection,raw,destination}}};
+  return {link,source:{...source,selection:{range,evidence}}};
 }
 
 export function capture(host,input,pointer) {
@@ -76,8 +78,15 @@ export function assertContext(host,source) {
     if (!p || p.tab!==tab || p.terminal!==terminal || (p.cwd ?? null)!==cwd) invalid();
   }
   if (anchor && (typeof host.pointerAnchor!=="function" || !host.pointerAnchor(anchor))) invalid();
-  if (selection && (selectionText(host,terminal,selection.range)!==selection.raw ||
-      selectedDestination(host,terminal,selection.range)!==selection.destination)) invalid();
+  if (selection) {
+    const current=host.terminals().find(t=>t.address===terminal)?.selection;
+    const {range,evidence}=selection;
+    if (current!==undefined && ["start","end"].some(k=>current?.[k]?.row!==range[k].row ||
+        current?.[k]?.col!==range[k].col)) invalid();
+    try {
+      if (selectionEvidence(host,terminal,range).evidence!==evidence) invalid();
+    } catch { invalid(); }
+  }
 }
 
 async function identity(host,route) {

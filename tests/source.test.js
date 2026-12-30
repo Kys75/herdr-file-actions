@@ -143,3 +143,30 @@ test("selection honors visible OSC 8 and stops when its destination changes unde
   links=[["https://example.org",0,0,7]];
   assert.throws(()=>selectionRequest(host),/file link/);
 });
+
+test("O: the selection command rechecks a moved endpoint and hard break even with identical text",()=>{
+  const {host,rows,record}=setup();
+  const text=["./runs/calibration-2026/long-sec","     tion/cache/result.txt"];
+  rows.splice(0,1,...text.map(s=>({cells:[...s].map(text=>({text,wide:false})),wrapped:false})));
+  record.selection={start:{row:1,col:25},end:{row:0,col:0}};
+  host.focused=()=>({...setup().source,selection:record.selection});
+  const {link,source}=selectionRequest(host);
+  assert.equal(link.raw,"./runs/calibration-2026/long-section/cache/result.txt");
+  assert.deepEqual(link.alternatives,[]);
+  assertContext(host,source);
+  record.selection.start.col--;
+  assert.throws(()=>assertContext(host,source),/changed/);
+  record.selection.start.col++;
+  rows[0].wrapped=true;
+  assert.throws(()=>assertContext(host,source),/changed/);
+  rows[0].wrapped=false;
+  record.selection=null;
+  assert.throws(()=>assertContext(host,source),/changed/);
+});
+
+test("O: a selected OSC 8 title need not resemble a filename",()=>{
+  const {host,rows}=setup();
+  rows[0].cells=[..."Drawing"].map(text=>({text,wide:false}));
+  host.terminalVisibleLinks=()=>({from:0,links:[["file:///tmp/part.3mf",0,0,7]]});
+  assert.equal(selectionRequest(host).link.raw,"file:///tmp/part.3mf");
+});

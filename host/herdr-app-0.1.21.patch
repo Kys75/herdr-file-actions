@@ -263,10 +263,10 @@ index 68ff93d..687e251 100644
                  }
 diff --git a/src/terminal/pointer.rs b/src/terminal/pointer.rs
 new file mode 100644
-index 0000000..efd84f3
+index 0000000..2cdc47f
 --- /dev/null
 +++ b/src/terminal/pointer.rs
-@@ -0,0 +1,237 @@
+@@ -0,0 +1,282 @@
 +//! Optional terminal_pointer v1. A bare VM has no modules, I/O or host callbacks.
 +//! Execute only on input, never while rendering. The active mod supplies the grammar.
 +use super::*;
@@ -362,6 +362,7 @@ index 0000000..efd84f3
 +    spans: vt::Spans,
 +    labels: Vec<String>,
 +    uri: Option<String>,
++    selection: Option<[u8; 32]>,
 +}
 +
 +struct Anchor {
@@ -407,10 +408,28 @@ index 0000000..efd84f3
 +        let g = self.grid.borrow();
 +        let (col, row) = cell(&g, at)?;
 +        let geometry = Geometry::of(&g);
-+        let (first, last) = g.vt.pointer_range(row, geometry.top)?;
-+        if usize::from(last-first+1) * usize::from(g.vt.cols) > 8192 { return None; }
++        let (mut first, mut last) = g.vt.pointer_range(row, geometry.top)?;
 +        let marked = g.vt.link_at(col, row, |_, _, _| None);
 +        let uri = marked.as_ref().map(|h| h.target.clone());
++        // Selection positions count history. Only supply a complete range in this
++        // view, for a plain context hit. Never borrow the window's focused pane.
++        let mut selection = None;
++        if phase == "context" && uri.is_none() && let Some(range) = g.vt.selection_positions() {
++            let top = u32::try_from(geometry.top).ok()?;
++            let (mut a, mut b) = (range.start, range.end);
++            if (a.row, a.col) > (b.row, b.col) { std::mem::swap(&mut a, &mut b); }
++            let hit = (top.checked_add(u32::from(row))?, col);
++            if (a.row, a.col) <= hit && hit <= (b.row, b.col) {
++                let start = u16::try_from(a.row.checked_sub(top)?).ok()?;
++                let end = u16::try_from(b.row - top).ok()?;
++                if end >= geometry.rows { return None; }
++                first = first.min(start);
++                last = last.max(end);
++                selection = Some((a, b));
++            }
++        }
++        let count = usize::from(last-first)+1;
++        if count > 65 || count * usize::from(g.vt.cols) > 8192 { return None; }
 +        let link = marked.as_ref().map(|h| {
 +            let spans: Vec<_> = h.spans.iter().filter(|s| (first..=last).contains(&s.0))
 +                .map(|&(y, x, end)| (y-first, x, end+1)).collect();
@@ -422,8 +441,33 @@ index 0000000..efd84f3
 +            let cells: Vec<_> = line.cells.iter().map(|c| (&c.text, if c.wide { 2 } else { 1 })).collect();
 +            json!({"cells": cells, "wrapped": line.wrapped})
 +        }).collect();
++        let mut proof = None;
++        let range = if let Some((a, b)) = selection {
++            let conflict = g.vt.selected_link(a, b)?;
++            let offset = geometry.top as u32 + u32::from(first);
++            let range = json!({"start":{"row":a.row-offset, "col":a.col},
++                "end":{"row":b.row-offset, "col":b.col}, "conflict":conflict});
++            let mut hash = Sha256::new();
++            hash.update(range.to_string());
++            for y in a.row..=b.row {
++                let line = rows.get((y-offset) as usize)?;
++                hash.update([u8::from(line.wrapped)]);
++                let mut x = 0;
++                for c in &line.cells {
++                    let next = x + if c.wide { 2 } else { 1 };
++                    if (y != a.row || next > a.col) && (y != b.row || x <= b.col) {
++                        hash.update([u8::from(c.wide)]);
++                        hash.update(c.text.len().to_le_bytes());
++                        hash.update(c.text.as_bytes());
++                    }
++                    x = next;
++                }
++            }
++            proof = Some(hash.finalize().into());
++            Some(range)
++        } else { None };
 +        let sample = json!({"version":1, "phase":phase, "columns":g.vt.cols,
-+                            "row":row-first, "col":col, "link":link, "rows":data}).to_string();
++                            "row":row-first, "col":col, "link":link, "rows":data, "selection":range}).to_string();
 +        // Re-read the cells on every check. Identical input needs no second
 +        // script invocation. If a neighbor changed, compare the new hit only.
 +        let fingerprint: [u8; 32] = Sha256::digest(sample.as_bytes()).into();
@@ -455,7 +499,8 @@ index 0000000..efd84f3
 +            *end -= 1;
 +        }
 +        if !spans.iter().any(|&(y,a,b)| y==row && a<=col && col<=b) { return None; }
-+        Some((Hit { revision: handler.revision.clone()?, geometry, link: answer, spans, labels, uri }, fingerprint))
++        let selection = if answer["selected"] == true { Some(proof?) } else { None };
++        Some((Hit { revision: handler.revision.clone()?, geometry, link: answer, spans, labels, uri, selection }, fingerprint))
 +    }
 +
 +    pub(super) fn claim_pointer(&mut self, at: Point<Pixels>, phase: &'static str, cx: &mut Context<Self>) -> bool {
@@ -505,10 +550,10 @@ index 0000000..efd84f3
 +    }
 +}
 diff --git a/src/vt.rs b/src/vt.rs
-index 8230256..3ce19b9 100644
+index 8230256..9a1869f 100644
 --- a/src/vt.rs
 +++ b/src/vt.rs
-@@ -1418,6 +1418,43 @@ impl Vt {
+@@ -1418,6 +1418,54 @@ impl Vt {
          self.grid_ref(GHOSTTY_POINT_TAG_SCREEN, 0, y).is_some_and(|r| row_wraps(&r))
      }
 
@@ -532,6 +577,17 @@ index 8230256..3ce19b9 100644
 +            }
 +        }
 +        runs
++    }
++
++    pub(crate) fn selected_link(&self, first: CellPosition, last: CellPosition) -> Option<bool> {
++        for y in first.row..=last.row {
++            if self.link_row(y)?.spots.iter().any(|s| s.uri.is_some()
++                && (y != first.row || s.x + s.width > first.col)
++                && (y != last.row || s.x <= last.col)) {
++                return Some(true);
++            }
++        }
++        Some(false)
 +    }
 +
 +    /// Bounded visible neighborhood. Do not offer a clipped soft-wrapped word.

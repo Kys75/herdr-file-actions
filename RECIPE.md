@@ -1,6 +1,6 @@
 # File Actions acceptance recipe
 
-Use a separate application home, a dedicated Core session and a synthetic project you control. Confirm the connected machine and terminal before using any command or mouse gesture. For real agent checks start an empty interactive session. Use its file selector and unsent draft. Never send an agent prompt or chat message for this test.
+Use a separate application home, a dedicated Core session and a synthetic project you control. Confirm the connected machine and terminal before using any command or mouse gesture. For real agent checks start an empty interactive session. Use its file selector and unsent draft for regression checks. Separately check an authorized, naturally occurring new reply on the current screen. Record the visible path and verify its actual target. Leave that observation pending if no such reply is available. Never send an agent prompt or chat message for this test.
 
 ## Manual acceptance checks
 
@@ -14,6 +14,9 @@ Use a separate application home, a dedicated Core session and a synthetic projec
 8. Transfer files below, at and above the 8 MiB confirmation point. Decline once, cancel after a verified chunk and retry. Verify the final hash, an unchanged source and numbered downloads after collisions. Edit a local copy and request the original again.
 9. Right-click corresponding rows in Files and Conversation Files. Search, filter, switch terminals and verify separation. Test blank-area paste, explicit folder transfer, drag and drop, and the existing upload workflow.
 10. Switch to the original layout and rehearse rollback. Verify the terminal identities, keyboard bindings, original handler order and file transfer controls. Archive only sanitized evidence.
+
+11. Break `./runs/calibration-2026/long-section/cache/result.txt` after `long-sec` and indent the next line five spaces. Create a real `tion/cache/result.txt` with a different marker. Verify both hits, both drag directions, the selection command and a missing complete file. Repeat across an unfocused split and move the selection before acting.
+12. Exercise bare and qualified `.3mf`, `.7z`, embedded `@` and literal percent signs. Check email, branch, web and version controls. Use menu Open and Command-click on an existing file with no default app. Verify the explanation, Finder selection, clipboard types, original source path and reuse of the verified copy.
 
 ## Development checks
 

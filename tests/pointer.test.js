@@ -141,3 +141,74 @@ test("hard break at a real space retains it when the no-space sibling also exist
     assert.equal(h?.raw,"./报告/实验数据 (1).pdf");
   }
 });
+
+test("M/P: visible code and plain paths work without private links or title guesses",()=>{
+  for (const file of ["part.3mf","data.7z","rack@2.txt","./runs/rev@2.txt","./图纸/样品 (2).md","./100%20.3mf","/a/name@foo.org","./dir@x/a.7z","@rack@2.txt"]) {
+    for (const s of [file,"`"+file+"`"]) assert.equal(at(s,2)?.raw,file,s);
+  }
+  for (const text of ["Drawing ready","dev@example.org","v1.23.4","2.0.1-beta","main","feature/latest","branch: fix/123","https://example.org/file.3mf","demo/t42","./trunc…/item.txt","…/item.txt"]) {
+    for (let col=0;col<width(text);col++) assert.equal(at(text,col),null,text);
+  }
+  assert.deepEqual(candidates("@rack@2.txt"),["@rack@2.txt","rack@2.txt"]);
+});
+
+test("N: two continuations, breaks beside slashes, long leaves, indents and neighboring prose",()=>{
+  for(const columns of [32,49,92]) for (const split of ["part","/",""]) {
+    const a="./"+ "a".repeat(columns-2-split.length)+split;
+    const b=(split===""?"/":"")+"dir/中/"+ "z".repeat(columns-5-(split===""?1:0)-7);
+    const rows=[row(a),row("     "+b),row("     tail.3mf  next.txt"),row("A separate sentence.")];
+    for (const [r,x] of [[0,3],[1,7],[2,9]]) assert.equal(hit(rows,r,x,{columns})?.raw,a+b+"tail.3mf");
+    assert.equal(hit(rows,1,3,{columns}),null);
+    assert.equal(hit(rows,2,16,{columns})?.raw,"next.txt");
+    assert.equal(hit(rows,3,3,{columns}),null);
+  }
+  const rows=[row("• `./projects/long-"),row("     unit/logs/run.7z`")];
+  for (const [r,x] of [[0,5],[1,8]]) assert.equal(hit(rows,r,x,{columns:19})?.raw,"./projects/long-unit/logs/run.7z");
+  assert.equal(hit(rows,0,0,{columns:19}),null);
+  assert.equal(hit([row("./other.md"),row("    unit/a.txt")],1,6,{columns:10}).raw,"unit/a.txt");
+});
+
+test("O: selected non-token, internal spaces, outside, command and conflicting link controls",()=>{
+  const line="odd sample.3mf    other.7z";
+  const selection={start:{row:0,col:0},end:{row:0,col:13}};
+  const get=(col,options={})=>hit([row(line)],0,col,{selection,phase:"context",...options});
+  for(const col of [1,3,6,13]) assert.equal(get(col)?.raw,"odd sample.3mf");
+  assert.equal(get(16),null);
+  assert.equal(get(19).raw,"other.7z");
+  assert.equal(get(6,{phase:"command"}).raw,"sample.3mf");
+  assert.equal(get(6,{selection:{...selection,conflict:true}}),null);
+  assert.equal(get(6,{link:{raw:"https://example.org",spans:[[0,4,14]]}}),null);
+  assert.equal(get(6,{link:{raw:"file:///tmp/a",spans:[[0,4,14]]}}).raw,"file:///tmp/a");
+  for(const s of ["[title](./actual.md)","[title](https://example.org)"]) {
+    const ref=hit([row(s)],0,2,{phase:"context",selection});
+    assert.equal(ref?.raw,s.includes("https")?undefined:s);
+  }
+  for (const [text,end] of [["./long-file.3mf",8],["one.md two.md",12],["not a path",9],["./…/item.txt",11]]) {
+    const ref=hit([row(text)],0,1,{phase:"context",selection:{start:selection.start,end:{row:0,col:end}}});
+    assert.equal(ref,null,text);
+  }
+});
+
+test("N: indented directory continuations without a full-width line and deliberate line breaks",()=>{
+  const left="./runs/calibration-2026/long-sec",right="tion/cache/result.txt";
+  const rows=[row("  "+left),row("     "+right)];
+  for (let r=0;r<2;r++) assert.equal(hit(rows,r,10,{columns:92}).raw,left+right);
+  for (const text of ["./reports/long-", "folder-a/verylong"]) {
+    const selected=[row(text),row("filename.md")];
+    const h=hit(selected,1,2,{phase:"context",selection:{start:{row:0,col:0},end:{row:1,col:10}}});
+    assert.equal(h?.raw,text+"filename.md");
+  }
+  assert.equal(at("document.verylongextensionthatstartswithletters",2)?.raw,"document.verylongextensionthatstartswithletters");
+});
+
+test("O: multiple paths separated by a gap or a hard break cannot claim one path",()=>{
+  for(const left of ["./older/a.md","a.md","./one.txt ./two.txt","one.md and two.md"]) {
+    const multiple=left.includes(" ")?[row(left)]:[row(left),row("     b.md")];
+    const end={row:multiple.length-1,col:multiple.at(-1).cells.length-1};
+    assert.equal(hit(multiple,0,2,{selection:{start:{row:0,col:0},end},phase:"context"}),null);
+  }
+  for(const [left,right] of [["./one.txt   ./part","   ition/other.md"],["./one.md","  ./extra.txt"]]) {
+    const rows=[row(left),row(right)];
+    assert.equal(hit(rows,0,2,{phase:"context",selection:{start:{row:0,col:0},end:{row:1,col:right.length-1}}}),null);
+  }
+});

@@ -57,7 +57,7 @@ async function scan(source) {
   if (!rows) return [];
   const home=rows.some(row=>row.cells.some(cell=>cell.text==="~")) ?
     (await sourceExec(host,source.machine,"/usr/bin/printenv",["HOME"])).trimEnd() : null;
-  return scanVisible(source,rows,links?.links || [],paths=>inspect(source,paths,true),home);
+  return scanVisible(source,rows,links?.links || [],paths=>inspect(source,paths,true),home,links?.columns ?? term?.cols);
 }
 
 function button(id,label,fn) {

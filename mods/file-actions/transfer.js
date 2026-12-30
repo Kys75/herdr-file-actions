@@ -89,6 +89,12 @@ if ($op eq "sweep") {
     }
     exit;
 }
+if ($op eq "check") {
+    die unless $dir =~ m{^\Q$root\E/[a-f0-9]{64}/\.fa-[a-zA-Z0-9_]{8}$} && !-l "$dir/data";
+    my ($sha)=receipt($dir);
+    die unless $sha && $src eq "$dir/data/$leaf" && !-x $src && hashfile($src) eq $sha;
+    exit;
+}
 if ($op eq "lease") {
     die unless $dir =~ m{^\Q$root\E/[a-f0-9]{64}/\.fa-[a-zA-Z0-9_]{8}$} && $n =~ /^(?:unknown|[0-9]+)$/;
     my ($sha,$existing)=receipt($dir);
@@ -183,6 +189,12 @@ print $p;
 
 function local(ops,...args) {
   return ops.exec("/usr/bin/perl",["-f","-e",helper,"--",...args.map(String)],failure,{timeout:100000});
+}
+
+export function checkCopy(ops,path) {
+  const dir=path.split("/").slice(0,-2).join("/");
+  return ops.exec("/usr/bin/perl",["-f","-e",helper,"--","check",ops.cache,"0","",path,"","",dir],
+    "The local copy changed or is unavailable. Retry.",{timeout:100000});
 }
 
 export function copyLease(ops,path,count) {

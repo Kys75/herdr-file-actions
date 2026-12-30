@@ -14,9 +14,10 @@ cleanup() {
 trap cleanup EXIT
 cp mods/file-actions/* "$mod"
 (cd "$tmp" && herdr-app check "$mod")
-for state in menu picker wrapped-picker markdown stale progress confirm conversation; do
+for state in menu recovery picker wrapped-picker markdown stale progress confirm conversation; do
   case "$state" in
     menu) init='this.source={machine:"demo",pane:"example"};this.file={path:"/example/报告 (1).md",kind:"file",size:12};' ;;
+    recovery) init='this.source={machine:"demo",pane:"p"};this.overlay="test";this.file={path:"/example/part.3mf",kind:"file",size:127};this.error="macOS could not find an application for this file.";' ;;
     picker) init='this.source={machine:null};this.choices=[{path:"/example/one/readme.md"},{path:"/example/two/readme.md"}];' ;;
     wrapped-picker) init='this.source={machine:"demo"};this.choices=[{path:"/example/project/with/a/long/directory/notes/long- name.md",modified:90},{path:"/example/project/with/a/long/directory/notes/long-name.md",modified:80}];' ;;
     markdown|stale)

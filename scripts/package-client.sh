@@ -29,7 +29,7 @@ cp "$target/release/herdr-app" "$bin/"
 cp "$host/assets/icons/Herdr.icns" "$host/LICENSE" "$host/THIRD-PARTY-NOTICES" "$resources/"
 cp host/herdr-app-0.1.21.patch host/launcher.c "$resources/"
 cp LICENSE "$resources/File-Actions-LICENSE"
-printf '%s\n' "Herdr File Actions $version. Independent macOS integration based on Herdr App 0.1.21 (4e6c8b3), pointer protocol v1. Modifications by the Herdr File Actions contributors, 2026." > "$resources/NOTICE"
+printf '%s\n' "Herdr File Actions $version. Independent macOS integration based on Herdr App 0.1.21 (4e6c8b3), pointer protocol v1 with selection support. Modifications by the Herdr File Actions contributors, 2026." > "$resources/NOTICE"
 clang -Wall -Wextra -Werror -O2 host/launcher.c -o "$bin/FileActions"
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>

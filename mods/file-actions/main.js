@@ -11,9 +11,9 @@ import { listKey, checkPanel, delegateKey } from "./panel-model.js";
 import { nonce } from "./session.js";
 import { Viewer, openViewer } from "./viewer.js";
 import { actions, dispatch } from "./actions.js";
-import { fetchFile, copyLease, sweep } from "./transfer.js";
+import { fetchFile, copyLease, checkCopy, sweep } from "./transfer.js";
 
-const VERSION="0.2.0";
+const VERSION="0.3.0";
 const leaf=p=>p.split("/").filter(Boolean).pop() || "/";
 const desktop=()=>({exec:command,cache:appHome()+"/data/file-actions/cache",downloads:home()+"/Downloads/Herdr"});
 
@@ -54,7 +54,7 @@ export default class FileActions extends View {
         !source.machine && !link.raw.startsWith("~/") && link.path?.startsWith("/") ? await inspect(source,[link.path]) :
         await resolveReference(link,paths=>inspect(source,paths));
       this.check();
-      if (!files.length) throw new Error("No matching file. Select the full path.");
+      if (!files.length) throw new Error("File not found on the source machine. Check the full path.");
       if (this.row && (files[0].kind==="folder")!==this.row.dir) throw new Error(changed);
       if (files.length>1) this.choices=files;
       else await this.select(files[0],cx);
@@ -135,6 +135,7 @@ export default class FileActions extends View {
         cx.notify();
       }),
       progress:done=>{ this.busy="Transferring "+done+" of "+file.size+" bytes"; cx.notify(); },
+      checkCopy:async path=>{await checkCopy(ops,path); this.check();},
       pin:async (path,count)=>{
         await copyLease(ops,path,count);
         if (count===null) this.check();

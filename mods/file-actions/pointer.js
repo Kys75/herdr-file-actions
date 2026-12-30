@@ -1,12 +1,19 @@
 // Loaded in a pure, I/O-free context on the enhanced client. Offsets in strings
 // are UTF-16. Spans are [row, first display column, exclusive end].
 const trailing = /[,.;!?，。！？；、]+$/u;
-const rooted = /^(?:file:\/|\.{0,2}\/|~\/|[\p{L}\p{N}_.-]+\/)/iu;
-const extension = /[\p{L}\p{N}_%)\]-]\.[\p{L}][\p{L}\p{N}_+-]{0,19}(?::\d+(?::\d+|-\d+)?|#L\d+(?:-L?\d+)?)?$/u;
+const rooted = /^(?:file:\/|\.{0,2}\/|~\/|[\p{L}\p{N}_.@-]+\/)/iu;
+const extension = /[\p{L}\p{N}_%)\]-]\.(?=\d*\p{L})[\p{L}\p{N}_+-]+(?::\d+(?::\d+|-\d+)?|#L\d+(?:-L?\d+)?)?$/u;
 const foreign = /^(?:\/\/|[a-z][a-z\d+.-]*:(?!\d))/i;
 const external = s => !/^file:\//i.test(s) && foreign.test(s);
-const plausible = s => !!s && !external(s) && !s.includes("@") && !/^[\w.-]+\/t[a-z\d]+$/i.test(s)
-  && (rooted.test(s) || extension.test(s) || /^\.(?:env|gitignore|editorconfig|npmrc|bashrc|zshrc)$/.test(s));
+export function excluded(s) {
+  const name=s.replace(/^@/,"");
+  return external(name) || /…|(?:^|\/)\.{3}(?:\/|$)/.test(name) || name.startsWith("@") ||
+    /^[\w.-]+\/t[a-z\d]+$/i.test(name) || /^v?\d+(?:\.\d+)+(?:[-+][\w.-]+)?$/i.test(name) ||
+    /^(?:feature|fix|bugfix|hotfix|release|chore)\/[^/.]+$/i.test(name) ||
+    (!name.includes("/") && /@/.test(name) && !/^[^@]+@\d+\./.test(name));
+}
+const plausible = s => !!s && !excluded(s)
+  && (rooted.test(s.replace(/^@/,"")) || extension.test(s) || /^\.(?:env|gitignore|editorconfig|npmrc|bashrc|zshrc)$/.test(s));
 
 function closing(text, start, left, right) {
   let depth=1;
@@ -50,6 +57,7 @@ function linesOf(rows,columns) {
       col=end;
     }
     line.full=col>=columns-1;
+    line.wrapped=rows[row].wrapped;
     if (!rows[row].wrapped) line=null;
   }
   return lines;
@@ -146,7 +154,7 @@ function tokens({text,map}) {
     }
     const base=text.slice(start,i);
     const word=base.replace(/^@/,"");
-    if (external(word) || word.includes("@")) continue;
+    if (excluded(base.replace(trailing,"")) || word.startsWith("@")) continue;
     // Look ahead through single spaces to a complete filename. Do not
     // consume any prefix unless a full extension is reached in this cell.
     if (!extension.test(base.replace(trailing,"")) && !trailing.test(base)) {
@@ -154,7 +162,7 @@ function tokens({text,map}) {
       const rootedName=rooted.test(word);
       while (text[cursor]===" " && cursor-start<4096) {
         const next=text.slice(cursor).match(/^ (?:\([^()\n]*\)(?:\.[\p{L}\d_]+)?|[^\s，。；、！？]+)/u)?.[0];
-        if (!next || /^(?:\.{0,2}|~)\//.test(next.slice(1)) || external(next.slice(1)) || next.includes("@")) break;
+        if (!next || /^(?:\.{0,2}|~)\//.test(next.slice(1)) || external(next.slice(1))) break;
         if (!rootedName && next[1]!=="(" && !/[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u.test(base)) break;
         cursor+=next.length;
         if (extension.test(text.slice(start,cursor).replace(trailing,""))) { i=cursor; break; }
@@ -173,42 +181,125 @@ function tokens({text,map}) {
   return out;
 }
 
+// A hard break needs a complete spelling before any fragment can compete.
+// On a deliberate selection the endpoints rule out independent fragments.
+function multiplePaths(text) {
+  return /\S\s+(?:\.{1,2}\/|~\/|\/)|[|│┃]/.test(text) ||
+    text.split(/\s+/).slice(0,-1).some(word=>extension.test(word.replace(trailing,"")));
+}
+
+function joined(lines,table,l,c,selected=false) {
+  const isTable=table[l].length>1;
+  let left=table[l][c];
+  const prefix=left.text.match(/^(?:[•●*-]\s+)?`?/u)[0];
+  const quoted=prefix.endsWith("`");
+  let name=left.text.slice(prefix.length);
+  if (!rooted.test(name) || excluded(name) || multiplePaths(name) || /[`"'<>]/.test(name)) return null;
+  const map=left.map.slice(prefix.length), alternatives=[], joins=[];
+  const parts=[name];
+  for (let j=l+1;j<table.length && j<=l+4;j++) {
+    const right=table[j][c];
+    if (!right?.text || table[j].length!==table[l].length || extension.test(name.replace(trailing,""))) break;
+    const line=lines[j-1];
+    const tight=isTable ? left.edge-left.offset-left.text.length<=1 : line.full;
+    const indent=right.offset>0 && (right.offset>left.offset || right.offset===left.offset && parts.length>1);
+    const continuation=indent && (right.text.includes("/") || name.endsWith("-") || quoted);
+    if (!tight && !name.endsWith("/") && !continuation && !(selected && (right.offset>0 || !/\s/.test(right.text)))) break;
+    if (/^(?:~\/|\.{1,2}\/|\/\/|file:|[•●*]|- )/.test(right.text) || external(right.text)) break;
+    if (!isTable) {
+      const end=left.offset+left.text.length;
+      name+=line.text.slice(end);
+      map.push(...line.map.slice(end));
+    }
+    const rest=right.text;
+    const close=quoted?rest.indexOf("`"):-1;
+    const stop=close>=0 ? close : rest.search(/\s{2,}| (?=(?:\.{1,2}|~)\/)/);
+    let part=stop<0 ? rest : rest.slice(0,stop);
+    if (!quoted) {
+      // End a completed leaf before trailing words, even with single spacing.
+      for (let i=part.indexOf(" ");i>=0;i=part.indexOf(" ",i+1)) {
+        if (extension.test((name+part.slice(0,i)).replace(trailing,""))) { part=part.slice(0,i); break; }
+      }
+    }
+    if (!part || /[`<>|]/.test(part) || excluded(name+part)) break;
+    const previous=name;
+    name+=part;
+    if (name.length>4096) break;
+    parts.push(part);
+    map.push(...right.map.slice(0,part.length));
+    if (extension.test(name.replace(trailing,"")) && (!quoted || close>=0)) {
+      const used=part.length+(quoted?1:0);
+      if (selected && used!==rest.length) return null;
+      if (!selected && !quoted) alternatives.push(...parts.filter(p=>plausible(p) && extension.test(p.replace(trailing,""))));
+      if (isTable || (!quoted && !/[ /]$/.test(previous) && !part.startsWith("/"))) joins.push(previous+" "+part);
+      if (!selected) {
+        for (let k=l+1;k<j;k++) table[k][c].text="";
+        right.text=rest.slice(used);
+        right.map=right.map.slice(used);
+        right.offset+=used;
+      }
+      return {raw:name,spans:spansOf(map),alternatives,joins};
+    }
+    if (part!==rest || /\s/.test(part)) break;
+    left=right;
+  }
+  return null;
+}
+
 function collect(rows,columns,limit,focus) {
   const lines=linesOf(rows,columns), table=lines.map(cellsOf), result=[];
   for (let l=0;l<table.length;l++) {
     for (let c=0;c<table[l].length;c++) {
       const cell=table[l][c];
-      if (!cell.text || cell.joined) continue;
-      const parts=[cell];
-      let left=cell, name=left.text;
-      for(let j=l+1;j<table.length && parts.length<=4;j++) {
-        const right=table[j][c];
-        if (!right?.text || table[j].length!==table[l].length) break;
-        const isTable=table[l].length>1;
-        const tight=isTable ? left.edge-left.offset-left.text.length<=1 : lines[j-1].full;
-        if ((!tight && !name.endsWith("/")) || !rooted.test(name) || extension.test(name.replace(trailing,"")) ||
-            external(name) || rooted.test(right.text) || /\s/.test(right.text) || /[`"'<>]/.test(name)) break;
-        if (!isTable && tight) {
-          const line=lines[j-1];
-          name+=line.text.slice(left.offset+left.text.length);
-          parts[parts.length-1]={...left,map:line.map.slice(left.offset)};
-        }
-        name+=right.text;
-        parts.push(right);
-        left=right;
-      }
-      if (parts.length>1 && extension.test(name.replace(trailing,""))) {
-        for (const part of parts.slice(1)) part.joined=true;
-        const alternatives=parts.map(p=>p.text).filter(plausible);
-        const joins=table[l].length>1 ? [parts.map(p=>p.text).join(" ")] : [];
-        result.push({raw:name,spans:spansOf(parts.flatMap(p=>p.map)),alternatives,joins});
-      } else if (!focus || cell.map.some(([r,a,b])=>r===focus.row && a<=focus.col && focus.col<b)) {
+      if (!cell.text) continue;
+      const whole=l+1<table.length && joined(lines,table,l,c);
+      if (whole) result.push(whole);
+      else if (!focus || cell.map.some(([r,a,b])=>r===focus.row && a<=focus.col && focus.col<b))
         result.push(...tokens(cell));
-      }
       if (result.length>=limit) return result.slice(0,limit);
     }
   }
   return result;
+}
+
+function ordered({start:a,end:b}) {
+  return a.row>b.row || (a.row===b.row && a.col>b.col) ? [b,a] : [a,b];
+}
+
+// The palette supplies only the selected rows, with absolute endpoint rows.
+// The pointer uses the same function with sample-relative endpoints.
+export function selectedReference(rows,selection,columns=Infinity,destination=null) {
+  const [a,b]=ordered(selection);
+  const fail=()=>{throw new Error("Select one complete file path.");};
+  if (selection.conflict || rows.length!==b.row-a.row+1 || rows.length>65) fail();
+  const lines=linesOf(rows,columns);
+  for (const line of lines) {
+    const start=line.map.findIndex(([r,,end])=>r>0 || end>a.col);
+    let end=line.map.length;
+    while (end && line.map[end-1][0]===rows.length-1 && line.map[end-1][1]>b.col) end--;
+    if (start<0 || start>=end) fail();
+    if (!destination && ((start && !/[\s`"'(「<|]/.test(line.text[start-1])) ||
+        (end<line.text.length && !/[\s`"')」>|,，。；、！？]/.test(line.text[end])))) fail();
+    line.text=line.text.slice(start,end);
+    line.map=line.map.slice(start,end);
+  }
+  if (destination) return {raw:destination,explicit:true,label:lines.map(l=>l.text)};
+  let ref;
+  if (lines.length>1) {
+    const table=lines.map(cellsOf);
+    if (table.some(row=>row.length!==1)) fail();
+    ref=joined(lines,table,0,0,true);
+    if (!ref || ref.spans.length!==rows.length) fail();
+  } else {
+    const {text,map}=lines[0], raw=text.trim(), md=markdownAt(raw);
+    const plain=raw.replace(trailing,"").replace(/^(`+)(.*)\1$/,"$2");
+    if (!raw || raw.length>4096 || (md ? external(md.dest) || raw.slice(md.end).replace(trailing,"") :
+      !plausible(plain) || multiplePaths(plain))) fail();
+    const start=text.indexOf(raw);
+    ref={raw,spans:spansOf(map.slice(start,start+raw.length))};
+  }
+  for (const span of ref.spans) span[0]+=a.row;
+  return {...ref,selected:true};
 }
 
 export function recognize(sample) {
@@ -220,9 +311,28 @@ export function recognize(sample) {
     if (typeof link.raw!=="string" || !link.raw || external(link.raw) || !link.spans?.some(covers)) return null;
     return {raw:link.raw,spans:link.spans,explicit:true};
   }
+  const range=sample.phase==="context" && sample.selection;
+  if (range) {
+    const [a,b]=ordered(range);
+    if ((row>a.row || (row===a.row && col>=a.col)) && (row<b.row || (row===b.row && col<=b.col))) {
+      // Markdown destinations, including web links, own their labels.
+      const line=linesOf(sample.rows,columns).find(l=>l.map.some(covers));
+      if (line?.text.includes("](")) {
+        for (let i=line.text.indexOf("[");i>=0;i=line.text.indexOf("[",i+1)) {
+          let md;
+          try { md=markdownAt(line.text,i); } catch { return null; }
+          if (md && line.map.slice(i,md.end).some(covers)) return tokens(line).find(h=>h.explicit && h.spans.some(covers)) || null;
+        }
+      }
+      try {
+        const ref=selectedReference(sample.rows.slice(a.row,b.row+1),range,columns);
+        return ref.spans.some(covers)?ref:null;
+      } catch { return null; }
+    }
+  }
   return collect(sample.rows,columns,256,sample).find(h=>h.spans.some(covers)) || null;
 }
 
-export function references(rows,limit=24) {
-  return collect(rows.slice(-64),Infinity,limit);
+export function references(rows,limit=24,columns=Infinity) {
+  return collect(rows.slice(-64),columns,limit);
 }

@@ -83,3 +83,10 @@ test("construct a separate layout, preserve key handlers and reject unknown tran
   writeFileSync(join(dir,"sheet-tabs/main.js"),"unrecognized");
   assert.throws(()=>verifyPanels(dir),/Unsupported/);
 });
+
+test("N: visible collection must not index just a competing suffix after a hard break",async()=>{
+  const left="./runs/calibration-2026/long-sec",right="tion/cache/result.txt";
+  const rows=[row(left),row("     "+right),row("next.md")];
+  const got=await scanVisible(src,rows,[],async paths=>paths.map(file),null,32);
+  assert.deepEqual(got.map(x=>x.path),["/work/next.md"]);
+});

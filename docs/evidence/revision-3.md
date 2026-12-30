@@ -1,0 +1,74 @@
+# Revision 3 verification
+
+## Starting controls
+
+2026-12-31 · 6c9e615 · Node 25.9.0 · The 72 baseline tests passed. The old tracker reported 30 requirements and seven acceptance groups. Neither measurement includes the new scenarios.
+
+At 32 columns, the first row of the N/O fixture ended with `long-sec`. The second began with five spaces and `tion/cache/result.txt`. Two files contained different markers. The first click resolved nothing. The second claimed the existing suffix, even with either direction of the full selection supplied. Column 27 on the second row stayed unclaimed. The new filesystem regression failed before implementation.
+
+## Profile checks
+
+FA-002, FA-017, AC-07 · Checked the profiles on the accounts running the CLIs. No active override or equivalent instruction was present. Both Mac Codex homes used a shared rules file per account. Preserved the links, backed up original content privately and applied the requested translation once. A second setup found exactly one on each of eight profiles. An isolated rollback for each CLI preserved a later edit, including the Codex override case. No product or installer code edits these files.
+
+| Source | Codex | Antigravity CLI | Claude Code |
+|---|---|---|---|
+| Local Mac | 0.180.0, one in prompt input | 1.6.5, file verified | 2.1.216, file verified |
+| Remote Mac | 0.180.0, one in prompt input | 1.6.5, file verified | 2.1.337, file verified, signed out |
+| Linux compute | 0.167.0, one in prompt input | N/A, absent | N/A, absent |
+| Linux cloud | N/A, absent | N/A, absent | 2.1.358, file verified |
+
+Codex inspection used the local prompt renderer with no submitted request. The previous exception for interactive Claude Code on the remote Mac applies while signed out. Actual reply rendering and file gestures are separate observations. No automatic chat submission or history search is permitted.
+
+### Fresh sessions
+
+On the local Mac a new progress reply from Codex displayed an absolute path by itself on a 92-column terminal. A current-screen check found the full existing document with the inline-code delimiters removed. The two signed-in Claude Code clients located the personal instructions file through their own memory menus. The local Antigravity client displayed zero user message and response tokens in its context view. This does not establish rendering. On the remote Mac, Antigravity 1.6.5 requested sign-in through both the shared and embedded server and in an interactive login shell. No sign-in was attempted. Normal reply observations remain open.
+
+## Candidate checks
+
+FA-004–006, FA-017–021 · AC-01, AC-05 · The N/O control now requires an explicit choice between verified alternatives. Both drag directions resolve only the whole file. Removing it fails the join. The first 39 parser, filesystem and source checks passed, covering 32, 49 and 92 columns, directory slashes, multiple continuations, printed spaces, table boundaries, a non-token hit, explicit destinations and a moved selection. Numeric-leading extensions and embedded characters also ran against real files. Cases M–P have separate live requirements.
+
+The pinned 0.1.21 host with the selection extension passed 30 filtered tests, including GPUI event routing, and two read-only API checks. The two upstream commands to rewrite compatibility baselines were skipped as intended. The new GPUI controls covered forward and backward ranges, gaps, a changed URI on a different selected cell, endpoint movement, unrelated output and the original mouse-capture route.
+
+FA-008–009, FA-022, FA-025–027 · AC-02, AC-04 · The original dispatcher failed both new failure-diagnosis tests. Seven dispatcher tests passed after the change. The two real display Macs reported different handler availability on existing engineering samples and both reported no handler for the separate test extension. The local open utility returned a nonzero status and Launch Services error -10814 for the latter.
+
+## Desktop matrix
+
+2026-12-31 · File Actions 0.3.0 · Herdr App 0.1.21 (4e6c8b3) with pointer v1 and the selection extension · Core 0.1.23. The final plugin ZIP has SHA-256 `b130bc0472c3310a435b1168021326724a4098835fda38e8119ae0b7f05dac95`. The signed Apple Silicon ZIP has SHA-256 `dcd5d06ee13d5f94e053c418ab4d1c080126e55f24f06e6d27218306ba975f9e`. Tests used separate client homes and dedicated Core sessions on all four sources. The second display Mac also used an independent return connection. Files in the same location contained different markers per source.
+
+**Automated checks.** 85 Node tests passed including the existing 72. Stock Herdr loaded ten view states including launch recovery. The final recognizer passed the 30 filtered host tests again. The API compatibility checks passed without rewriting the reference files. The revision 2 strict validator remains a separate check.
+
+### Terminal and panel results
+
+FA-001–007, FA-010, FA-013, FA-017–024, FA-028–030 · AC-01, AC-03, AC-05–07. In the following table the first Mac displayed four real shell sources. Each cell records pointer input in the desktop client, independent of the source-side checks below.
+
+| Source | Drag, right-click, Copy Path | Soft wrap and embedded at sign | Numeric extension and native gap |
+|---|---|---|---|
+| Local Mac | Pass, complete file | Pass, exact source path | Pass |
+| Remote Mac | Pass, including backward drag | Pass, exact source path | Pass |
+| Linux compute | Pass, complete file | Pass, exact source path | Pass |
+| Linux cloud | Pass, complete file | Pass, exact source path | Pass |
+
+- At 116 columns the first fragment ended in `long-sec` at the right edge. Five spaces preceded `tion/cache/result.txt`. The selected menu used only the complete file. Unselected hits produced the chooser with both verified files. The complete choice opened the remote document with its distinct marker. When the whole file was moved away on the compute source, clicking the suffix reported an unverifiable break. It did not use the surviving suffix. The file was restored. A continuation indented five spaces away from the edge also reached the chooser after a follow-up fix.
+- The local grid showed underlines across both fragments, including on return to the second row. A window-process observer measured zero forks and unchanged cache entries across eight pointer movements. A 73-column grid with the right panel open also preserved the rows. Copy Path on the second half of a soft wrap in `./runs/rev@2.txt` returned the full source path on all four sources. A direct Command-click on the first half opened the compute host's marked document.
+- A drag ending one character early returned the pane menu. In the unfocused upper split a full selection and a context click opened the complete marker. The lower pane kept focus. Both the right-click request and a separate palette request rejected a changed selection. Explicit destinations and program capture with Shift override were covered in GPUI. Native gap menus kept the split controls and icons.
+- Files and Conversation Files both showed the specific no-handler result on the unsupported sample. Files retained its management actions. The first panel scan exposed a suffix-only listing on a narrow terminal. The fix passes grid width to the visible scan and suppresses ambiguous fragments. The regression failed before the fix and passed afterward. A fresh panel scan excluded the suffix while collecting the numeric and embedded-character names. A remote text file and a Unicode Markdown file reused one preview with separate inner tabs. The remote edit appeared on refresh and the separate draft remained present.
+- The 0.2.0 app with the new plugin copied the exact engineering path. The new app with the 0.2.0 plugin retained the old right-click action. Stock Herdr with the new plugin kept the pane menu and resolved a complete selection. A premature palette request during shell startup saw unwritten cells and was safely refused. After the content appeared, repeated requests succeeded. The isolated rollbacks retained the original shell processes.
+
+### Display Mac, transfers and recovery
+
+FA-008–009, FA-013–014, FA-022, FA-025–027 · AC-02, AC-04, AC-05. Both Macs executed the production resolver, dispatcher, transfer helper and system calls on real fixtures. A separate local harness supplied the cell coordinates for this part. These are integration checks, separate from physical gestures. Four selection checks and seven filename checks per source covered six source/display pairs. Each selected file's source marker and each transferred file's bytes were checked. The unchanged cache returned the same path. The first Mac opened four distinct text markers in TextEdit.
+
+| Display | Source | Actual engineering file | Separate unassociated sample |
+|---|---|---|---|
+| First Mac | Local, second Mac, Linux compute and Linux cloud | Default app available on all four verified URLs | Confirmed absent for all four, launch failed once for each |
+| Second Mac | Local and first Mac | Confirmed absent on original and verified copy | Confirmed absent on both, launch failed once for each |
+
+The 26-byte engineering sample and its copy had SHA-256 `de180b681298ce39dd30ace8e0a5c9309e6c02ed595c62f61a9865102c12bf5d`. Only the first display Mac had a handler. On both Macs the no-handler runs retained the file URL, copied the absolute source path and requested Finder selection. Each remote sample required one transfer across recovery. The independent action checks also rejected an edited or missing cached file.
+
+On the first display, both menu Open and Command-click on the second Mac's unsupported sample showed **macOS could not find an application for this file.** The popup retained Reveal, Copy Path, Copy File and Download with no preview. The 49-byte Finder selection matched the single cached item, including the same inode across actions. The file pasteboard URL and original source text were verified separately.
+
+On the second display the stock control API selected the engineering file from the first Mac in the isolated enhanced window, including backward selection. The rendered menu showed the source machine, correct full path, local-copy explanation and eligible actions. Remote input automation was unavailable in that login session. No physical pointer pass is claimed for that display.
+
+### Agent coverage still open
+
+FA-002, FA-017, FA-030 · AC-07. Real context clicks on rendered file suggestions or unsent references in local Codex, Antigravity CLI and Claude Code, remote Mac Codex, compute Codex and cloud Claude Code each reached the correct engineering file and machine. No message was sent. The counters were unchanged across these checks. These are input regression checks only. For normal replies, only the local Codex current-screen observation above is available. No other suitable new replies were available. Remote Mac Antigravity still needs a signed-in session. The signed-out remote Mac Claude Code exception does not apply to Antigravity.

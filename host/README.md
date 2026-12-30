@@ -16,6 +16,10 @@ node scripts/check-host.mjs "$HOST"
 
 The test runner temporarily inserts a GPUI test into that checkout. It restores both source files after the process exits. The production patch contains no fixture, offline injection or test channel.
 
+## Selection extension in 0.3.0
+
+Protocol v1 keeps the same opt-in and adds an optional `selection` on context hits. Inclusive endpoints use the sample's row numbers. The view normalizes backward ranges and withholds clipped samples. A conflict flag identifies overlap with a marked destination elsewhere in the range. A handler returning `selected: true` binds its anchor to both endpoints, the selection's cell content, display widths and wrap flags. A changed selection fails validation even if the original clicked token is unchanged. Command-click and hover do not use this field. Older handlers ignore it. On the 0.2.0 host use the selection command for this behavior.
+
 ## Event boundary
 
 An active link handler opts in with `"terminal_pointer": 1` and a self-contained `pointer.js`. The host loads the first compatible handler when the layout or mod changes. Its synchronous `recognize` export receives a bounded, versioned sample. Each row contains graphemes and display widths. Row and column numbers are local to the sample, starting at zero. The last column of each returned span is exclusive. A linked cell also carries its original destination and spans. The isolated VM has no process, host, file or network APIs. No script runs during paint. Moving inside an existing span reuses it until output or geometry changes.
