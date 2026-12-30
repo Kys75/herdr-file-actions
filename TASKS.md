@@ -4,18 +4,20 @@
 
 ## Current checkpoint
 
-**2026-12-31 · Revision 3 in progress.** The installed release is v0.2.0. The [revision 3 matrix](docs/verification.md#revision-3-acceptance) requires new evidence on the candidate.
+**2026-12-31 · [Version 0.3.0](https://github.com/Kys75/herdr-file-actions/releases/tag/v0.3.0) deployed on both Macs. Revision 3 sign-off remains open.** The release is [b312aca](https://github.com/Kys75/herdr-file-actions/commit/b312aca7766785c774ed08909b16a9af4d99446f). [Release checks](docs/evidence/revision-3.md#release-and-activation) passed. Continue with normal rendered replies in case M.
 
 | Current work | Build | Automated | Live | Evidence or next action |
 |---|---|---|---|---|
 | M · Agent instruction and visible paths | Ready | Pass | Partial | [Profile checks](docs/evidence/revision-3.md#profile-checks) and [six real agent inputs](docs/evidence/revision-3.md#agent-coverage-still-open). Verify normal replies on the remaining profiles. Remote Mac Antigravity requires sign-in. |
 | N · Wrapped paths | Ready | Pass | Pass | [Four sources](docs/evidence/revision-3.md#terminal-and-panel-results) preserved the complete path and refused a missing join. |
-| O · Selection at right-click | Ready | Pass | Pass | [Range tests](docs/evidence/revision-3.md#terminal-and-panel-results) covered two directions, an unfocused split, a stale selection and native gaps on the first display. The second display used selection commands. |
+| O · Selection at right-click | Ready | Pass | Pass | [Range tests](docs/evidence/revision-3.md#terminal-and-panel-results) covered two directions, an unfocused split, a stale selection and native gaps on the first display. The second display also passed both drag directions and actual right-click. |
 | P · Ordinary filenames | Ready | Pass | Pass | [Filename checks](docs/evidence/revision-3.md#desktop-matrix) verified actual source paths and bytes. |
 | Open and recovery | Ready | Pass | Pass | [Both display Macs](docs/evidence/revision-3.md#display-mac-transfers-and-recovery) distinguished their own handler availability. Failed launches retained safe actions. |
-| Delivery | Ready | Pass | Partial | [Candidate checks](docs/evidence/revision-3.md#desktop-matrix) passed. Publish, download, compare and activate both desktops. |
+| Delivery | Ready | Pass | Pass | [Downloaded, matched, activated and verified](docs/evidence/revision-3.md#release-and-activation) on both Macs, including rollback rehearsals and original terminal identities. |
 
-The [physical input limitation on the second display](docs/evidence/revision-3.md#display-mac-transfers-and-recovery) and [missing normal replies](docs/evidence/revision-3.md#agent-coverage-still-open) are independent of the release checks. The tables below preserve the v0.2.0 baseline. The existing strict checker reads only those numbered tables.
+**Next check.** Observe a permitted normal reply on the current screen of remote Mac and compute Codex, both Mac Antigravity profiles, and local Mac and cloud Claude Code. Verify the rendered path and target independently. Recheck the local Claude Code context report, which listed the file at zero tokens. The remote Mac Antigravity login is still required. Only the remote Mac Claude Code interaction is waived while signed out. No automated submission or history lookup. The [coverage record](docs/evidence/revision-3.md#agent-coverage-still-open) distinguishes real replies from unsent input checks.
+
+The tables below preserve the v0.2.0 baseline. The existing strict checker reads only those numbered tables.
 
 ## Released baseline
 
