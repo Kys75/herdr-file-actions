@@ -4,18 +4,18 @@
 
 ## Current checkpoint
 
-**2026-12-31 · [Version 0.3.0](https://github.com/Kys75/herdr-file-actions/releases/tag/v0.3.0) deployed on both Macs. Revision 3 sign-off remains open.** The release is [b312aca](https://github.com/Kys75/herdr-file-actions/commit/b312aca7766785c774ed08909b16a9af4d99446f). [Release checks](docs/evidence/revision-3.md#release-and-activation) passed. Continue with normal rendered replies in case M.
+**2026-12-31 · [Version 0.3.0](https://github.com/Kys75/herdr-file-actions/releases/tag/v0.3.0) deployed on both Macs. Revision 3 acceptance complete.** The release is [b312aca](https://github.com/Kys75/herdr-file-actions/commit/b312aca7766785c774ed08909b16a9af4d99446f). [Release checks](docs/evidence/revision-3.md#release-and-activation) passed. All six applicable agent and source combinations passed the [rendered reply checks](docs/evidence/revision-3.md#rendered-replies).
 
 | Current work | Build | Automated | Live | Evidence or next action |
 |---|---|---|---|---|
-| M · Agent instruction and visible paths | Ready | Pass | Partial | [Six real replies](docs/evidence/revision-3.md#rendered-replies) passed Copy Path and Open. The local Claude Code model reply remains open. |
+| M · Agent instruction and visible paths | Ready | Pass | Pass | [Six real replies](docs/evidence/revision-3.md#rendered-replies) passed Copy Path and Open. Claude Code is used only on the cloud server. |
 | N · Wrapped paths | Ready | Pass | Pass | [Four sources](docs/evidence/revision-3.md#terminal-and-panel-results) preserved the complete path and refused a missing join. |
 | O · Selection at right-click | Ready | Pass | Pass | [Range tests](docs/evidence/revision-3.md#terminal-and-panel-results) covered two directions, an unfocused split, a stale selection and native gaps on the first display. The second display also passed both drag directions and actual right-click. |
 | P · Ordinary filenames | Ready | Pass | Pass | [Filename checks](docs/evidence/revision-3.md#desktop-matrix) verified actual source paths and bytes. |
 | Open and recovery | Ready | Pass | Pass | [Both display Macs](docs/evidence/revision-3.md#display-mac-transfers-and-recovery) distinguished their own handler availability. Failed launches retained safe actions. |
 | Delivery | Ready | Pass | Pass | [Downloaded, matched, activated and verified](docs/evidence/revision-3.md#release-and-activation) on both Macs, including rollback rehearsals and original terminal identities. |
 
-**Next check.** Complete the local Mac Claude Code reply check within the available subscription. Its context report lists the personal file at zero tokens. Remote Mac Antigravity is now verified. The remote Mac Claude Code interaction remains waived while signed out.
+**Revision 3 scope.** Both Macs use Codex and Antigravity CLI. The compute host uses Codex. The cloud server uses Claude Code. Claude Code on either Mac is outside the confirmed scope.
 
 The tables below preserve the v0.2.0 baseline. The existing strict checker reads only those numbered tables.
 
