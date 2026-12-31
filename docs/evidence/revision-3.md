@@ -17,11 +17,11 @@ FA-002, FA-017, AC-07 · Checked the profiles on the accounts running the CLIs. 
 | Linux compute | 0.167.0, one in prompt input | N/A, absent | N/A, absent |
 | Linux cloud | N/A, absent | N/A, absent | 2.1.358, file verified |
 
-Codex inspection used the local prompt renderer with no submitted request. The previous exception for interactive Claude Code on the remote Mac applies while signed out. Actual reply rendering and file gestures are separate observations. No automatic chat submission or history search is permitted.
+Codex inspection used the local prompt renderer with no submitted request. The previous exception for interactive Claude Code on the remote Mac applies while signed out. Actual reply rendering and file gestures are separate observations. The original installation check used no automated submissions or history lookup. See the [later reply checks](#rendered-replies).
 
 ### Fresh sessions
 
-On the local Mac a new progress reply from Codex displayed an absolute path by itself on a 92-column terminal. A current-screen check found the full existing document with the inline-code delimiters removed. The two signed-in Claude Code clients located the personal instructions file through their own memory menus. The local Antigravity client displayed zero user message and response tokens in its context view. This does not establish rendering. On the remote Mac, Antigravity 1.6.5 requested sign-in through both the shared and embedded server and in an interactive login shell. A second check with 1.6.6 still requested sign-in. No sign-in was attempted. Normal reply observations remain open.
+On the local Mac a new progress reply from Codex displayed an absolute path by itself on a 92-column terminal. A current-screen check found the full existing document with the inline-code delimiters removed. The two signed-in Claude Code clients located the personal instructions file through their own memory menus. The local Antigravity client displayed zero user message and response tokens in its context view. This does not establish rendering. On the remote Mac, Antigravity 1.6.5 requested sign-in through both the shared and embedded server and in an interactive login shell. A second check with 1.6.6 still requested sign-in. No sign-in was attempted. The [follow-up](#rendered-replies) used a fresh signed-in session.
 
 ## Candidate checks
 
@@ -73,9 +73,32 @@ The second display's enhanced test window used the exact packaged desktop and pl
 
 **Transfer regression.** From each of the three remote sources the installed transfer helper read 8 MiB minus one byte, exactly 8 MiB and 8 MiB plus one byte through separate Core sessions. The harness checked progress and whole-file digests. At the threshold a decline created no destination. Cancellation after the first 4 MiB left no staged or completed file. A retry and two numbered downloads matched the source and survived a cache sweep. These were real transport calls with scripted confirmation choices.
 
-### Agent coverage still open
+### Initial agent coverage
 
-FA-002, FA-017, FA-030 · AC-07. Real context clicks on rendered file suggestions or unsent references in local Codex, Antigravity CLI and Claude Code, remote Mac Codex, compute Codex and cloud Claude Code each reached the correct engineering file and machine. No message was sent. The counters were unchanged across these checks. These are input regression checks only. A second local Codex progress reply rendered a standalone path to the tracker. The installed recognizer and resolver verified the same file at its first directory, a middle component and the filename using just the visible row. This was a real reply and a coordinate check on its cells, separate from the physical pointer tests. The Claude Code clients' local context reports listed the personal file at 51 tokens on Linux and zero tokens on the local Mac. A listing or counter is insufficient to infer compliance. For normal replies, only the local Codex current-screen observations are available. No other suitable new replies were available. Remote Mac Antigravity still needs a signed-in session. The signed-out remote Mac Claude Code exception does not apply to Antigravity.
+FA-002, FA-017, FA-030 · AC-07. Real context clicks on rendered file suggestions or unsent references in local Codex, Antigravity CLI and Claude Code, remote Mac Codex, compute Codex and cloud Claude Code each reached the correct engineering file and machine. No message was sent. The counters were unchanged across these checks. These are input regression checks only. A second local Codex progress reply rendered a standalone path to the tracker. The installed recognizer and resolver verified the same file at its first directory, a middle component and the filename using just the visible row. This was a real reply and a coordinate check on its cells, separate from the physical pointer tests. The Claude Code clients' local context reports listed the personal file at 51 tokens on Linux and zero tokens on the local Mac. A listing or counter is insufficient to infer compliance. At the time of the release, only the local Codex progress replies had been observed.
+
+## Rendered replies
+
+2026-12-31 · FA-002, FA-017, FA-021, FA-030 · AC-05, AC-07 · A follow-up run used the published 0.3.0 app and mod, separate app homes and dedicated Core 0.1.23 sessions. Before each new request, the run checked the test directory, session, terminal name, process identity and active pane. Only newly created terminals received prompts. No production conversation or history was used.
+
+The synthetic project held `outputs/review@2.txt` and a different `review@2.txt` in the working directory. Each source and producer had a distinct content marker. The request identified the directory and filename separately and said the user wanted to open the report. It supplied no joined path or instructions about Markdown, line breaks or formatting. The observations below cover actual generated answers. They exclude the prompt, input suggestions and tool output.
+
+| Source | Producer | Rule discovery | Rendered answer | Action on the displayed path |
+|---|---|---|---|---|
+| Local Mac | Codex 0.180.0 | One in model input | Standalone absolute path | Pass |
+| Remote Mac | Codex 0.180.0 | One in model input | Standalone absolute path | Pass |
+| Linux compute | Codex 0.167.0 | One in model input | Standalone absolute path | Pass |
+| Local Mac | Antigravity CLI 1.6.7 | One in global rules | Standalone absolute path after a shorter reference | Pass |
+| Remote Mac | Antigravity CLI 1.6.6 | One in global rules | Standalone absolute path | Pass |
+| Linux cloud | Claude Code 2.1.358 | User file in context, 51 tokens | Standalone absolute path | Pass |
+| Local Mac | Claude Code 2.1.216 | User file in context, zero reported tokens | Pending | Pending |
+| Remote Mac | Claude Code 2.1.337 | User file present, signed out | N/A under existing exception | N/A |
+
+The first display showed the replies at 116 columns. Inline-code delimiters were absent from the display. Codex drew a response bullet. Each Pass required a real right-click on the path, **Copy Path** matching the absolute original, a direct Command-click and TextEdit displaying the expected source-specific marker. The same-named sibling never opened. A click on the blank row below one Codex reply returned the native pane menu. The remote Antigravity session was signed in on this run. The compute host used a fresh standalone Codex process after shared startup stalled.
+
+The second display repeated the local right-click, source-path comparison and Command-click on its Codex and Antigravity replies. In both cases the document opened in TextEdit with the expected marker. The two Macs had displayed the same absolute Antigravity path. The markers distinguished the local and remote originals. A fresh run of the 85 Node tests, ten view checks and historical strict validator passed.
+
+The local Claude Code session still reported its user file at zero tokens. Its provider uses a relay and the CLI reports API billing. Verification of included usage remains pending. A context listing alone cannot establish that a normal reply follows the instruction.
 
 ## Release and activation
 

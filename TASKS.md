@@ -8,14 +8,14 @@
 
 | Current work | Build | Automated | Live | Evidence or next action |
 |---|---|---|---|---|
-| M · Agent instruction and visible paths | Ready | Pass | Partial | [Profile checks](docs/evidence/revision-3.md#profile-checks) and [six real agent inputs](docs/evidence/revision-3.md#agent-coverage-still-open). Verify normal replies on the remaining profiles. Remote Mac Antigravity requires sign-in. |
+| M · Agent instruction and visible paths | Ready | Pass | Partial | [Six real replies](docs/evidence/revision-3.md#rendered-replies) passed Copy Path and Open. The local Claude Code model reply remains open. |
 | N · Wrapped paths | Ready | Pass | Pass | [Four sources](docs/evidence/revision-3.md#terminal-and-panel-results) preserved the complete path and refused a missing join. |
 | O · Selection at right-click | Ready | Pass | Pass | [Range tests](docs/evidence/revision-3.md#terminal-and-panel-results) covered two directions, an unfocused split, a stale selection and native gaps on the first display. The second display also passed both drag directions and actual right-click. |
 | P · Ordinary filenames | Ready | Pass | Pass | [Filename checks](docs/evidence/revision-3.md#desktop-matrix) verified actual source paths and bytes. |
 | Open and recovery | Ready | Pass | Pass | [Both display Macs](docs/evidence/revision-3.md#display-mac-transfers-and-recovery) distinguished their own handler availability. Failed launches retained safe actions. |
 | Delivery | Ready | Pass | Pass | [Downloaded, matched, activated and verified](docs/evidence/revision-3.md#release-and-activation) on both Macs, including rollback rehearsals and original terminal identities. |
 
-**Next check.** Observe a permitted normal reply on the current screen of remote Mac and compute Codex, both Mac Antigravity profiles, and local Mac and cloud Claude Code. Verify the rendered path and target independently. Recheck the local Claude Code context report, which listed the file at zero tokens. The remote Mac Antigravity login is still required. Only the remote Mac Claude Code interaction is waived while signed out. No automated submission or history lookup. The [coverage record](docs/evidence/revision-3.md#agent-coverage-still-open) distinguishes real replies from unsent input checks.
+**Next check.** Complete the local Mac Claude Code reply check within the available subscription. Its context report lists the personal file at zero tokens. Remote Mac Antigravity is now verified. The remote Mac Claude Code interaction remains waived while signed out.
 
 The tables below preserve the v0.2.0 baseline. The existing strict checker reads only those numbered tables.
 
